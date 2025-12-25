@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.PetMapper">
+
+  <resultMap id="PetResult" type="org.example.animaladopt.pojo.Pet">
+    <id column="id" property="id"/>
+    <result column="name" property="name"/>
+    <result column="age" property="age"/>
+    <result column="gender" property="gender"/>
+    <result column="breed" property="breed"/>
+    <result column="health_status" property="healthStatus"/>
+    <result column="personality_description" property="personalityDescription"/>
+    <result column="adoption_requirements" property="adoptionRequirements"/>
+    <result column="adopted_status" property="adoptedStatus"/>
+    <association property="type" javaType="org.example.animaladopt.pojo.PetType">
+      <id column="type_id" property="id"/>
+      <result column="type_name" property="name"/>
+    </association>
+    <association property="seller" javaType="org.example.animaladopt.pojo.Seller">
+      <id column="seller_id" property="id"/>
+      <result column="seller_name" property="name"/>
+      <result column="seller_contact" property="contactInfo"/>
+      <result column="seller_location" property="location"/>
+    </association>
+  </resultMap>
+
+  <select id="findByFilters" resultMap="PetResult" parameterType="map">
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location
+    FROM pet p
+      LEFT JOIN pet_type pt ON p.type_id = pt.id
+      LEFT JOIN seller s ON p.seller_id = s.id
+    <where>
+      <if test="typeId != null"> AND p.type_id = #{typeId} </if>
+      <if test="minAge != null"> AND p.age &gt;= #{minAge} </if>
+      <if test="maxAge != null"> AND p.age &lt;= #{maxAge} </if>
+      <if test="gender != null"> AND p.gender = #{gender} </if>
+      <if test="adoptedStatus != null"> AND p.adopted_status = #{adoptedStatus} </if>
+      <if test="name != null and name != ''"> AND p.name LIKE CONCAT('%', #{name}, '%') </if>
+      <if test="breed != null and breed != ''"> AND p.breed LIKE CONCAT('%', #{breed}, '%') </if>
+    </where>
+    ORDER BY p.created_at DESC
+  </select>
+
+  <select id="findById" resultMap="PetResult" parameterType="long">
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location
+    FROM pet p
+      LEFT JOIN pet_type pt ON p.type_id = pt.id
+      LEFT JOIN seller s ON p.seller_id = s.id
+    WHERE p.id = #{id}
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.Pet" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO pet (name, type_id, age, gender, breed, health_status, personality_description, adoption_requirements, adopted_status, seller_id)
+    VALUES (#{name}, #{type.id}, #{age}, #{gender}, #{breed}, #{healthStatus}, #{personalityDescription}, #{adoptionRequirements}, #{adoptedStatus}, #{seller.id})
+  </insert>
+
+  <update id="update" parameterType="org.example.animaladopt.pojo.Pet">
+    UPDATE pet
+    SET name=#{name}, type_id=#{type.id}, age=#{age}, gender=#{gender}, breed=#{breed}, health_status=#{healthStatus}, personality_description=#{personalityDescription}, adoption_requirements=#{adoptionRequirements}, adopted_status=#{adoptedStatus}, seller_id=#{seller.id}
+    WHERE id=#{id}
+  </update>
+
+  <delete id="deleteById" parameterType="long">
+    DELETE FROM pet WHERE id = #{id}
+  </delete>
+
+</mapper>
+

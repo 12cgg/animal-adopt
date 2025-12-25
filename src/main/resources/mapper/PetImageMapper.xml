@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.PetImageMapper">
+  <resultMap id="ImgResult" type="org.example.animaladopt.pojo.PetImage">
+    <id column="id" property="id"/>
+    <result column="pet_id" property="petId"/>
+    <result column="url" property="url"/>
+    <result column="caption" property="caption"/>
+    <result column="is_primary" property="isPrimary"/>
+  </resultMap>
+
+  <select id="findByPetId" resultMap="ImgResult" parameterType="long">
+    SELECT * FROM pet_image WHERE pet_id = #{petId} ORDER BY is_primary DESC, id ASC
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.PetImage" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO pet_image (pet_id, url, caption, is_primary) VALUES (#{petId}, #{url}, #{caption}, #{isPrimary})
+  </insert>
+</mapper>
+

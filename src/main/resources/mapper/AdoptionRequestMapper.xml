@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.AdoptionRequestMapper">
+  <resultMap id="RequestResult" type="org.example.animaladopt.pojo.AdoptionRequest">
+    <id column="id" property="id"/>
+    <result column="request_number" property="requestNumber"/>
+    <result column="user_id" property="userId"/>
+    <result column="pet_id" property="petId"/>
+    <result column="address" property="address"/>
+    <result column="occupation" property="occupation"/>
+    <result column="experience" property="experience"/>
+    <result column="status" property="status"/>
+    <result column="rejection_reason" property="rejectionReason"/>
+    <result column="submission_date" property="submissionDate"/>
+    <result column="updated_at" property="updatedAt"/>
+  </resultMap>
+
+  <select id="findById" resultMap="RequestResult" parameterType="long">
+    SELECT * FROM adoption_request WHERE id = #{id}
+  </select>
+
+  <select id="findByUserId" resultMap="RequestResult" parameterType="long">
+    SELECT * FROM adoption_request WHERE user_id = #{userId} ORDER BY submission_date DESC
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.AdoptionRequest" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO adoption_request (request_number, user_id, pet_id, address, occupation, experience, status, rejection_reason)
+    VALUES (#{requestNumber}, #{userId}, #{petId}, #{address}, #{occupation}, #{experience}, #{status}, #{rejectionReason})
+  </insert>
+
+  <update id="update" parameterType="org.example.animaladopt.pojo.AdoptionRequest">
+    UPDATE adoption_request
+    SET status=#{status}, rejection_reason=#{rejectionReason}, updated_at=#{updatedAt}
+    WHERE id=#{id}
+  </update>
+</mapper>
+

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.AdoptionEnvPhotoMapper">
+  <resultMap id="EnvPhotoResult" type="org.example.animaladopt.pojo.AdoptionEnvPhoto">
+    <id column="id" property="id"/>
+    <result column="request_id" property="requestId"/>
+    <result column="url" property="url"/>
+    <result column="description" property="description"/>
+  </resultMap>
+
+  <select id="findByRequestId" resultMap="EnvPhotoResult" parameterType="long">
+    SELECT * FROM adoption_env_photos WHERE request_id = #{requestId} ORDER BY id ASC
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.AdoptionEnvPhoto" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO adoption_env_photos (request_id, url, description) VALUES (#{requestId}, #{url}, #{description})
+  </insert>
+</mapper>
+

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.UserMapper">
+  <resultMap id="UserResult" type="org.example.animaladopt.pojo.User">
+    <id column="id" property="id"/>
+    <result column="username" property="username"/>
+    <result column="email" property="email"/>
+    <result column="phone" property="phone"/>
+    <result column="address" property="address"/>
+    <result column="occupation" property="occupation"/>
+    <result column="experience" property="experience"/>
+    <result column="profile_pic" property="profilePic"/>
+    <result column="created_at" property="createdAt"/>
+  </resultMap>
+
+  <select id="findById" resultMap="UserResult" parameterType="long">
+    SELECT * FROM user_account WHERE id = #{id}
+  </select>
+
+  <select id="findByUsername" resultMap="UserResult" parameterType="string">
+    SELECT * FROM user_account WHERE username = #{username}
+  </select>
+
+  <select id="findAll" resultMap="UserResult">
+    SELECT * FROM user_account ORDER BY created_at DESC
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.User" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO user_account (username, password, email, phone, address, occupation, experience, profile_pic, created_at)
+    VALUES (#{username}, #{password}, #{email}, #{phone}, #{address}, #{occupation}, #{experience}, #{profilePic}, NOW())
+  </insert>
+
+  <update id="update" parameterType="org.example.animaladopt.pojo.User">
+    UPDATE user_account
+    SET username=#{username}, password=#{password}, email=#{email}, phone=#{phone}, address=#{address}, occupation=#{occupation}, experience=#{experience}, profile_pic=#{profilePic}
+    WHERE id=#{id}
+  </update>
+
+  <delete id="deleteById" parameterType="long">
+    DELETE FROM user_account WHERE id = #{id}
+  </delete>
+</mapper>

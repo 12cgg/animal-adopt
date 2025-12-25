@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.VaccinationRecordMapper">
+  <resultMap id="VaccResult" type="org.example.animaladopt.pojo.VaccinationRecord">
+    <id column="id" property="id"/>
+    <result column="pet_id" property="petId"/>
+    <result column="vaccine_name" property="vaccineName"/>
+    <result column="date_administered" property="dateAdministered"/>
+    <result column="notes" property="notes"/>
+  </resultMap>
+
+  <select id="findByPetId" resultMap="VaccResult" parameterType="long">
+    SELECT * FROM vaccination_record WHERE pet_id = #{petId} ORDER BY date_administered DESC
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.VaccinationRecord" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO vaccination_record (pet_id, vaccine_name, date_administered, notes)
+    VALUES (#{petId}, #{vaccineName}, #{dateAdministered}, #{notes})
+  </insert>
+</mapper>
+

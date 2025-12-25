@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.animaladopt.mapper.ConversationMapper">
+  <resultMap id="ConvResult" type="org.example.animaladopt.pojo.Conversation">
+    <id column="id" property="id"/>
+    <result column="user_id" property="userId"/>
+    <result column="seller_id" property="sellerId"/>
+    <result column="is_unread" property="isUnread"/>
+    <result column="last_updated" property="lastUpdated"/>
+  </resultMap>
+
+  <select id="findByUserId" resultMap="ConvResult" parameterType="long">
+    SELECT * FROM conversation WHERE user_id = #{userId} ORDER BY last_updated DESC
+  </select>
+
+  <select id="findById" resultMap="ConvResult" parameterType="long">
+    SELECT * FROM conversation WHERE id = #{id}
+  </select>
+
+  <insert id="insertConversation" parameterType="org.example.animaladopt.pojo.Conversation" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO conversation (user_id, seller_id, is_unread) VALUES (#{userId}, #{sellerId}, #{isUnread})
+  </insert>
+
+  <insert id="insertMessage" parameterType="org.example.animaladopt.pojo.ConversationMessage" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO conversation_message (conversation_id, sender_type, sender_id, message_content, is_read)
+    VALUES (#{conversationId}, #{senderType}, #{senderId}, #{messageContent}, #{isRead})
+  </insert>
+
+  <select id="findMessagesByConversationId" resultType="org.example.animaladopt.pojo.ConversationMessage" parameterType="long">
+    SELECT * FROM conversation_message WHERE conversation_id = #{conversationId} ORDER BY sent_at ASC
+  </select>
+</mapper>
+
