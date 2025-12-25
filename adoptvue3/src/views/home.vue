@@ -1,20 +1,13 @@
 <template>
   <div class="page">
     <div class="card">
-      <h1>欢迎来到动物领养系统</h1>
-
-      <div class="user-info" v-if="user">
-        <div>当前用户：{{ displayName }}</div>
-        <div v-if="user.email" style="margin-top:6px">邮箱：{{ user.email }}</div>
+      <h1>欢迎来到动物领养城</h1>
+      <p>这是动物领养系统的主页</p>
+      <div class="user-info">
+        <p>当前用户：{{ displayName }}</p>
       </div>
-
-      <div v-else class="user-info">
-        <div>未检测到用户信息（未登录或用户信息未缓存）</div>
-      </div>
-
-      <div class="actions" style="margin-top:16px">
+      <div class="actions">
         <el-button type="primary" @click="logout">退出登录</el-button>
-        <router-link class="link" to="/" style="margin-left:12px">返回登录</router-link>
       </div>
     </div>
   </div>
@@ -74,42 +67,36 @@ function logout() {
 </script>
 
 <style scoped>
-.page{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:80vh;
-  padding:20px;
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
 }
-.card{
-  width:100%;
-  max-width:820px;
-  background:#fff;
-  border-radius:8px;
-  box-shadow:0 6px 18px rgba(0,0,0,0.08);
-  padding:24px;
-  box-sizing:border-box;
+.card {
+  width: 100%;
+  max-width: 820px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  padding: 24px;
+  box-sizing: border-box;
 }
-h1{
-  margin:0 0 12px 0;
-  font-size:20px;
+h1 {
+  margin: 0 0 12px 0;
+  font-size: 20px;
 }
-.user-info{
-  margin-top:8px;
-  color:#333;
-  font-size:14px;
+.user-info {
+  margin-top: 8px;
+  color: #333;
+  font-size: 14px;
 }
-.actions{
-  display:flex;
-  align-items:center;
-  margin-top:16px;
+.actions {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
 }
-.link{
-  font-size:13px;
-  color:#409eff;
-  text-decoration:none;
-}
-@media (max-width:480px){
-  .card{ padding:16px; }
+@media (max-width: 480px) {
+  .card { padding: 16px; }
 }
 </style>
