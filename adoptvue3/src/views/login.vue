@@ -48,13 +48,20 @@ function validate() {
   errors.password = ''
   errors.server = ''
 
+  console.log('[login] validate函数被调用，当前form值:', form)
+  
   if (!form.username || form.username.trim().length === 0) {
     errors.username = '请输入用户名或邮箱'
+    console.log('[login] 用户名验证失败')
   }
   if (!form.password || form.password.length === 0) {
     errors.password = '请输入密码'
+    console.log('[login] 密码验证失败')
   }
-  return !errors.username && !errors.password
+  
+  const isValid = !errors.username && !errors.password
+  console.log('[login] validate函数返回:', isValid, 'errors:', errors)
+  return isValid
 }
 
 function applyToken(token) {
@@ -66,7 +73,11 @@ function applyToken(token) {
 }
 
 async function submit() {
-  if (!validate()) return
+  console.log('[login] submit函数被调用！')
+  if (!validate()) {
+    console.log('[login] 表单验证失败，submit函数返回')
+    return
+  }
   loading.value = true
   errors.server = ''
   try {
@@ -158,8 +169,7 @@ onMounted(async () => {
       <div class="card" role="main" aria-labelledby="login-title">
         <h2 id="login-title" class="title">登录</h2>
 
-        <form @submit.prevent="submit" novalidate>
-          <el-form label-position="top">
+        <el-form label-position="top">
             <el-form-item label="用户名 / 邮箱" :error="errors.username||errors.email">
               <el-input id="username" v-model="form.username" ref="usernameInput" autocomplete="username" :disabled="loading" />
             </el-form-item>
@@ -189,11 +199,10 @@ onMounted(async () => {
             <div v-if="errors.server" class="error server" role="status">{{ errors.server }}</div>
 
             <div style="display:flex;gap:8px;flex-direction:column;">
-              <el-button type="primary" :loading="loading" native-type="submit">登录</el-button>
+              <el-button type="primary" :loading="loading" native-type="submit" @click="submit">登录</el-button>
               <router-link class="link" to="/register" style="text-align:center;">没有账号？去注册</router-link>
             </div>
           </el-form>
-        </form>
       </div>
     </div>
   </el-config-provider>
