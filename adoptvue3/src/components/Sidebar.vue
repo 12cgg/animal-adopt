@@ -1,6 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import {ref, computed, onMounted} from 'vue'
 import { useRouter } from 'vue-router'
+import axios from "axios";
+import {ElMessage} from "element-plus";
 
 const router = useRouter()
 
@@ -30,6 +32,51 @@ const menuItems = [
 
 // 当前激活的菜单项
 const currentPath = computed(() => router.currentRoute.value.path)
+const user = ref(null)
+
+// 从 localStorage 或 sessionStorage 中尝试读取已缓存的用户信息
+onMounted(() => {
+  try {
+    const raw = localStorage.getItem('auth_user') || sessionStorage.getItem('auth_user')
+    if (raw) {
+      // 尝试解析 JSON，若失败则设置为 null
+      user.value = JSON.parse(raw)
+    }
+  } catch (e) {
+    user.value = null
+  }
+})
+
+// 计算用于显示的用户名（优先 username，再 name，再 email）
+const displayName = computed(() => {
+  if (!user.value) return '匿名'
+  return user.value.username || user.value.name || user.value.email || '匿名'
+})
+
+function logout() {
+  // 清除存储的 token / user
+  try {
+    localStorage.removeItem('auth_token')
+    sessionStorage.removeItem('auth_token')
+    localStorage.removeItem('auth_user')
+    sessionStorage.removeItem('auth_user')
+  } catch (e) {
+    // ignore
+  }
+
+  // 清除 axios 默认 header
+  try {
+    delete axios.defaults.headers.common['Authorization']
+  } catch (e) {
+    // ignore
+  }
+
+  ElMessage.success('已退出登录')
+
+  // 跳回登录页（不保留 redirect）
+  router.replace({ path: '/', query: {} })
+}
+
 </script>
 
 <template>
@@ -49,6 +96,12 @@ const currentPath = computed(() => router.currentRoute.value.path)
         <span class="menu-icon">{{ item.icon }}</span>
         <span class="menu-text">{{ item.name }}</span>
       </div>
+    </div>
+    <div class="user-info">
+      <p>当前用户：{{ displayName }}</p>
+    </div>
+    <div class="actions">
+      <el-button type="primary" @click="logout">退出登录</el-button>
     </div>
   </div>
 </template>
@@ -91,6 +144,7 @@ const currentPath = computed(() => router.currentRoute.value.path)
 
 .sidebar-menu {
   padding: 20px 15px;
+  border-bottom: 1px solid #f0f0f0;
 }
 
 .menu-item {
@@ -143,4 +197,27 @@ const currentPath = computed(() => router.currentRoute.value.path)
 .sidebar::-webkit-scrollbar-thumb:hover {
   background: #c0c0c0;
 }
+
+.user-info {
+  padding: 12px 31px;
+  color: #666;
+  font-size: 14px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.user-info p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.actions {
+  padding: 20px 15px;
+  display: flex;
+  align-items: center;
+}
+
+.actions .el-button {
+  width: 100%;
+}
+
 </style>

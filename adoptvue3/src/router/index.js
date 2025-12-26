@@ -21,6 +21,24 @@ const routes = [
     meta: { requiresAuth: true } // 需要登录鉴权
   },
   {
+    path:'/progress',
+    name:'Progress',
+    component: () => import("../views/progress.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path:'/Conversation',
+    name:'Conversation',
+    component: () => import("../views/Conversation.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path:'/my',
+    name:'My',
+    component: () => import("../views/my.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/',
     redirect: '/login' // 根路径重定向到登录路由（而非文件路径）
   },
