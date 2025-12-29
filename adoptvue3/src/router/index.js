@@ -39,6 +39,30 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/seller',
+    name: 'Seller',
+    component: () => import("../views/Seller.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/seller/:id',
+    name: 'SellerProfile',
+    component: () => import("../views/SellerProfile.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/pet/:id',
+    name: 'PetDetail',
+    component: () => import("../views/PetDetail.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/adopt/:petId',
+    name: 'AdoptionForm',
+    component: () => import("../views/AdoptionForm.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/',
     redirect: '/login' // 根路径重定向到登录路由（而非文件路径）
   },

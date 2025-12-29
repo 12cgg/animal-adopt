@@ -4,7 +4,7 @@
 -- adoption requests, messages, evaluations, conversations and helper tables.
 Drop database if exists animaladopt;
 
-CREATE DATABASE IF NOT EXISTS `animaladopt` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE IF NOT EXISTS `animaladopt` DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 USE `animaladopt`;
 
 DROP TABLE IF EXISTS `conversation_message`;
@@ -35,7 +35,7 @@ CREATE TABLE `user_account` (
   `profile_pic` VARCHAR(500) DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Application users (adopters)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Application users (adopters)';
 
 -- Sellers
 CREATE TABLE `seller` (
@@ -45,14 +45,14 @@ CREATE TABLE `seller` (
   `location` VARCHAR(300) DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Pet sellers or providers';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pet sellers or providers';
 
 -- Pet types
 CREATE TABLE `pet_type` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(50) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Pet categories/types';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pet categories/types';
 
 -- Pets
 CREATE TABLE `pet` (
@@ -73,7 +73,7 @@ CREATE TABLE `pet` (
   KEY `idx_pet_seller` (`seller_id`),
   CONSTRAINT `fk_pet_type` FOREIGN KEY (`type_id`) REFERENCES `pet_type`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_pet_seller` FOREIGN KEY (`seller_id`) REFERENCES `seller`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Pets available for adoption';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pets available for adoption';
 
 -- Pet images
 CREATE TABLE `pet_image` (
@@ -85,7 +85,7 @@ CREATE TABLE `pet_image` (
   PRIMARY KEY (`id`),
   KEY `idx_pet_image_pet` (`pet_id`),
   CONSTRAINT `fk_pet_image_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Images for pets';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Images for pets';
 
 -- Vaccination records
 CREATE TABLE `vaccination_record` (
@@ -97,7 +97,7 @@ CREATE TABLE `vaccination_record` (
   PRIMARY KEY (`id`),
   KEY `idx_vacc_pet` (`pet_id`),
   CONSTRAINT `fk_vaccination_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Pet vaccination records';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pet vaccination records';
 
 -- Adoption requests
 CREATE TABLE `adoption_request` (
@@ -117,7 +117,7 @@ CREATE TABLE `adoption_request` (
   KEY `idx_request_pet` (`pet_id`),
   CONSTRAINT `fk_request_user` FOREIGN KEY (`user_id`) REFERENCES `user_account`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_request_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Adoption applications from users';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Adoption applications from users';
 
 -- Adoption environment photos (multiple photos per request)
 CREATE TABLE `adoption_env_photos` (
@@ -128,7 +128,7 @@ CREATE TABLE `adoption_env_photos` (
   PRIMARY KEY (`id`),
   KEY `idx_env_request` (`request_id`),
   CONSTRAINT `fk_env_request` FOREIGN KEY (`request_id`) REFERENCES `adoption_request`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Environment photos attached to adoption requests';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Environment photos attached to adoption requests';
 
 -- Messages (system notifications or simple chat messages)
 CREATE TABLE `message` (
@@ -141,7 +141,7 @@ CREATE TABLE `message` (
   PRIMARY KEY (`id`),
   KEY `idx_message_user` (`user_id`),
   CONSTRAINT `fk_message_user` FOREIGN KEY (`user_id`) REFERENCES `user_account`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Notifications and messages';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Notifications and messages';
 
 -- Evaluations / reviews
 CREATE TABLE `evaluation` (
@@ -152,13 +152,14 @@ CREATE TABLE `evaluation` (
   `process_rating` TINYINT NOT NULL DEFAULT 5,
   `service_rating` TINYINT NOT NULL DEFAULT 5,
   `comment` TEXT DEFAULT NULL,
+  `like_count` INT DEFAULT 0,
   `date_submitted` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_eval_user` (`user_id`),
   KEY `idx_eval_pet` (`pet_id`),
   CONSTRAINT `fk_eval_user` FOREIGN KEY (`user_id`) REFERENCES `user_account`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_eval_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='User evaluations after adoption';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='User evaluations after adoption';
 
 CREATE TABLE `evaluation_images` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -167,7 +168,7 @@ CREATE TABLE `evaluation_images` (
   PRIMARY KEY (`id`),
   KEY `idx_eval_img_eval` (`evaluation_id`),
   CONSTRAINT `fk_eval_img_eval` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluation`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE TABLE `evaluation_videos` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -176,7 +177,18 @@ CREATE TABLE `evaluation_videos` (
   PRIMARY KEY (`id`),
   KEY `idx_eval_vid_eval` (`evaluation_id`),
   CONSTRAINT `fk_eval_vid_eval` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluation`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+
+CREATE TABLE `evaluation_reply` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `evaluation_id` BIGINT NOT NULL,
+  `user_id` BIGINT NOT NULL,
+  `content` TEXT NOT NULL,
+  `date_submitted` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_reply_eval` (`evaluation_id`),
+  CONSTRAINT `fk_reply_eval` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluation`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Replies to evaluations';
 
 -- Conversations (user <-> seller) and their messages
 CREATE TABLE `conversation` (
@@ -190,7 +202,7 @@ CREATE TABLE `conversation` (
   KEY `idx_conv_seller` (`seller_id`),
   CONSTRAINT `fk_conv_user` FOREIGN KEY (`user_id`) REFERENCES `user_account`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_conv_seller` FOREIGN KEY (`seller_id`) REFERENCES `seller`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Conversation threads between user and seller';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Conversation threads between user and seller';
 
 CREATE TABLE `conversation_message` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -203,6 +215,6 @@ CREATE TABLE `conversation_message` (
   PRIMARY KEY (`id`),
   KEY `idx_conv_msg_conv` (`conversation_id`),
   CONSTRAINT `fk_conv_msg_conv` FOREIGN KEY (`conversation_id`) REFERENCES `conversation`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Messages within a conversation';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Messages within a conversation';
 
 -- End of file

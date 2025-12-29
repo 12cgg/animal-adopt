@@ -1,54 +1,197 @@
 package org.example.animaladopt.controller;
 
-import org.example.animaladopt.pojo.Pet;
-import org.example.animaladopt.pojo.PetDetails;
-import org.example.animaladopt.service.PetService;
+import org.example.animaladopt.mapper.PetImageMapper;
+import org.example.animaladopt.mapper.PetMapper;
+import org.example.animaladopt.mapper.PetTypeMapper;
+import org.example.animaladopt.mapper.VaccinationRecordMapper;
+import org.example.animaladopt.pojo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/pets")
+@RequestMapping("/api")
+@CrossOrigin(origins = "*")
 public class PetController {
 
-    @Autowired
-    private PetService petService;
+    @Autowired(required = false)
+    private PetMapper petMapper;
 
-    @GetMapping
-    public ResponseEntity<List<Pet>> listPets(
+    @Autowired(required = false)
+    private PetTypeMapper petTypeMapper;
+
+    @Autowired(required = false)
+    private PetImageMapper petImageMapper;
+
+    @Autowired(required = false)
+    private VaccinationRecordMapper vaccinationRecordMapper;
+
+    /**
+     * 获取所有宠物类型
+     */
+    @GetMapping("/pet-types")
+    public ResponseEntity<?> getPetTypes() {
+        try {
+            if (petTypeMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+            List<PetType> types = petTypeMapper.findAll();
+            return ResponseEntity.ok(types);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to fetch pet types", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 获取宠物列表（支持筛选）
+     */
+    @GetMapping("/pets")
+    public ResponseEntity<?> getPets(
             @RequestParam(required = false) Integer typeId,
             @RequestParam(required = false) Integer minAge,
             @RequestParam(required = false) Integer maxAge,
             @RequestParam(required = false) String gender,
+            @RequestParam(required = false) Integer adoptedStatus,
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) String breed,
-            @RequestParam(required = false) Boolean adoptedStatus
+            @RequestParam(required = false) String breed
     ) {
-        Map<String, Object> filters = new HashMap<>();
-        filters.put("typeId", typeId);
-        filters.put("minAge", minAge);
-        filters.put("maxAge", maxAge);
-        filters.put("gender", gender);
-        filters.put("name", name);
-        filters.put("breed", breed);
-        filters.put("adoptedStatus", adoptedStatus);
-        List<Pet> list = petService.findByFilters(filters);
-        return ResponseEntity.ok(list);
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            Map<String, Object> filters = new HashMap<>();
+            if (typeId != null) filters.put("typeId", typeId);
+            if (minAge != null) filters.put("minAge", minAge);
+            if (maxAge != null) filters.put("maxAge", maxAge);
+            if (gender != null && !gender.isEmpty()) filters.put("gender", gender);
+            if (adoptedStatus != null) filters.put("adoptedStatus", adoptedStatus);
+            if (name != null && !name.isEmpty()) filters.put("name", name);
+            if (breed != null && !breed.isEmpty()) filters.put("breed", breed);
+
+            List<Pet> pets = petMapper.findByFilters(filters);
+
+            // 为每只宠物添加图片列表
+            for (Pet pet : pets) {
+                if (petImageMapper != null) {
+                    List<PetImage> images = petImageMapper.findByPetId(pet.getId());
+                    pet.setImages(images);
+                }
+            }
+
+            return ResponseEntity.ok(pets);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to fetch pets", "error", e.getMessage()));
+        }
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<PetDetails> getPet(@PathVariable Long id) {
-        PetDetails details = petService.getPetDetails(id);
-        if (details == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(details);
+    /**
+     * 获取单个宠物详情
+     */
+    @GetMapping("/pets/{id}")
+    public ResponseEntity<?> getPetDetails(@PathVariable Long id) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            Pet pet = petMapper.findById(id);
+            if (pet == null) {
+                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+            }
+
+            PetDetails details = new PetDetails();
+            details.setPet(pet);
+
+            // 获取宠物图片
+            if (petImageMapper != null) {
+                List<PetImage> images = petImageMapper.findByPetId(id);
+                details.setImages(images);
+            }
+
+            // 获取疫苗记录
+            if (vaccinationRecordMapper != null) {
+                List<VaccinationRecord> records = vaccinationRecordMapper.findByPetId(id);
+                details.setVaccinationRecords(records);
+            }
+
+            return ResponseEntity.ok(details);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to fetch pet details", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 创建新宠物
+     */
+    @PostMapping("/pets")
+    public ResponseEntity<?> createPet(@RequestBody Pet pet) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            int result = petMapper.insert(pet);
+            if (result > 0) {
+                return ResponseEntity.status(201).body(pet);
+            } else {
+                return ResponseEntity.status(500).body(Map.of("message", "Failed to create pet"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to create pet", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 更新宠物信息
+     */
+    @PutMapping("/pets/{id}")
+    public ResponseEntity<?> updatePet(@PathVariable Long id, @RequestBody Pet pet) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            pet.setId(id);
+            int result = petMapper.update(pet);
+            if (result > 0) {
+                return ResponseEntity.ok(pet);
+            } else {
+                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to update pet", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 删除宠物
+     */
+    @DeleteMapping("/pets/{id}")
+    public ResponseEntity<?> deletePet(@PathVariable Long id) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            int result = petMapper.deleteById(id);
+            if (result > 0) {
+                return ResponseEntity.ok(Map.of("message", "Pet deleted successfully"));
+            } else {
+                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to delete pet", "error", e.getMessage()));
+        }
     }
 }
-

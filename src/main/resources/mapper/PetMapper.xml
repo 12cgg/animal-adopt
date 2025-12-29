@@ -12,6 +12,7 @@
     <result column="personality_description" property="personalityDescription"/>
     <result column="adoption_requirements" property="adoptionRequirements"/>
     <result column="adopted_status" property="adoptedStatus"/>
+    <result column="image_url" property="imageUrl"/>
     <association property="type" javaType="org.example.animaladopt.pojo.PetType">
       <id column="type_id" property="id"/>
       <result column="type_name" property="name"/>
@@ -25,7 +26,8 @@
   </resultMap>
 
   <select id="findByFilters" resultMap="PetResult" parameterType="map">
-    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location,
+    (SELECT url FROM pet_image pi WHERE pi.pet_id = p.id ORDER BY pi.is_primary DESC, pi.id ASC LIMIT 1) AS image_url
     FROM pet p
       LEFT JOIN pet_type pt ON p.type_id = pt.id
       LEFT JOIN seller s ON p.seller_id = s.id
@@ -37,12 +39,14 @@
       <if test="adoptedStatus != null"> AND p.adopted_status = #{adoptedStatus} </if>
       <if test="name != null and name != ''"> AND p.name LIKE CONCAT('%', #{name}, '%') </if>
       <if test="breed != null and breed != ''"> AND p.breed LIKE CONCAT('%', #{breed}, '%') </if>
+      <if test="healthStatus != null and healthStatus != ''"> AND p.health_status LIKE CONCAT('%', #{healthStatus}, '%') </if>
     </where>
     ORDER BY p.created_at DESC
   </select>
 
   <select id="findById" resultMap="PetResult" parameterType="long">
-    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location,
+    (SELECT url FROM pet_image pi WHERE pi.pet_id = p.id ORDER BY pi.is_primary DESC, pi.id ASC LIMIT 1) AS image_url
     FROM pet p
       LEFT JOIN pet_type pt ON p.type_id = pt.id
       LEFT JOIN seller s ON p.seller_id = s.id
@@ -65,4 +69,3 @@
   </delete>
 
 </mapper>
-

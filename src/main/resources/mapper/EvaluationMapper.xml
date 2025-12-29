@@ -9,6 +9,7 @@
     <result column="process_rating" property="processRating"/>
     <result column="service_rating" property="serviceRating"/>
     <result column="comment" property="comment"/>
+    <result column="like_count" property="likeCount"/>
     <result column="date_submitted" property="dateSubmitted"/>
   </resultMap>
 
@@ -16,9 +17,27 @@
     SELECT * FROM evaluation WHERE pet_id = #{petId} ORDER BY date_submitted DESC
   </select>
 
+  <select id="findBySellerId" resultMap="EvalResult" parameterType="long">
+    SELECT e.*
+    FROM evaluation e
+    JOIN pet p ON e.pet_id = p.id
+    WHERE p.seller_id = #{sellerId}
+    ORDER BY e.date_submitted DESC
+  </select>
+
+  <select id="avgRatingBySellerId" resultType="double" parameterType="long">
+    SELECT IFNULL(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 0)
+    FROM evaluation e
+    JOIN pet p ON e.pet_id = p.id
+    WHERE p.seller_id = #{sellerId}
+  </select>
+
+  <update id="incLike" parameterType="long">
+    UPDATE evaluation SET like_count = IFNULL(like_count, 0) + 1 WHERE id = #{id}
+  </update>
+
   <insert id="insert" parameterType="org.example.animaladopt.pojo.Evaluation" useGeneratedKeys="true" keyProperty="id">
-    INSERT INTO evaluation (user_id, pet_id, health_rating, process_rating, service_rating, comment)
-    VALUES (#{userId}, #{petId}, #{healthRating}, #{processRating}, #{serviceRating}, #{comment})
+    INSERT INTO evaluation (user_id, pet_id, health_rating, process_rating, service_rating, comment, like_count, date_submitted)
+    VALUES (#{userId}, #{petId}, #{healthRating}, #{processRating}, #{serviceRating}, #{comment}, #{likeCount}, #{dateSubmitted})
   </insert>
 </mapper>
-

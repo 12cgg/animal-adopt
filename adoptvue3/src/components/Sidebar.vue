@@ -14,6 +14,11 @@ const menuItems = [
     icon: '🐾'
   },
   {
+    path:'/seller',
+    name:'商家中心',
+    icon: '📦'
+  },
+  {
     path:'/progress',
     name:'领养申请进程',
     icon: '📋'
