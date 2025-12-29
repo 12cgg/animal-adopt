@@ -51,12 +51,6 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-    path: '/pet/:id',
-    name: 'PetDetail',
-    component: () => import("../views/PetDetail.vue"),
-    meta: { requiresAuth: true }
-  },
-  {
     path: '/adopt/:petId',
     name: 'AdoptionForm',
     component: () => import("../views/AdoptionForm.vue"),

@@ -157,14 +157,15 @@
         <div class="detail-section">
           <h3>
             <el-icon><User /></el-icon>
-            <el-button type="primary" @click="handleSellerClick(selectedPet.seller_id)">
-              查看卖家信息
-            </el-button>
+            卖家信息
           </h3>
           <div class="seller-info-card">
             <p><strong>卖家名称：</strong>{{ selectedPet.sellerName }}</p>
             <p><strong>联系方式：</strong>{{ selectedPet.sellerContact }}</p>
             <p><strong>地址：</strong>{{ selectedPet.sellerLocation }}</p>
+            <el-button type="primary" size="small" @click="handleSellerClick(selectedPet.seller_id)" style="margin-top: 12px;">
+              查看卖家详情与评价
+            </el-button>
           </div>
         </div>
       </div>
@@ -187,10 +188,13 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Promotion, ChatDotRound, Document, Calendar, User } from '@element-plus/icons-vue'
 import axios from 'axios'
 import { getPet } from '../api/pet.js'
+
+const router = useRouter()
 
 // 状态管理
 const pets = ref([])
@@ -346,12 +350,22 @@ const handleConsult = async (petId, sellerId) => {
       user_id: userId,
     })
     
-    ElMessage.success(`已创建与卖家的咨询会话！请前往"聊天室"查看。`)
+    ElMessage.success(`已创建与卖家的咨询会话！请前往“聊天室”查看。`)
     showDetail.value = false
   } catch (error) {
     console.error('创建咨询会话失败:', error)
     ElMessage.error(error.response?.data?.message || '创建咨询会话失败')
   }
+}
+
+// 跳转到卖家详情页
+const handleSellerClick = (sellerId) => {
+  if (!sellerId) {
+    ElMessage.warning('卖家信息不完整')
+    return
+  }
+  showDetail.value = false
+  router.push({ name: 'SellerProfile', params: { id: sellerId } })
 }
 
 // 获取性别文本

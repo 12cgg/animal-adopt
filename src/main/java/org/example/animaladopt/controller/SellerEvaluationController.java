@@ -31,13 +31,18 @@ public class SellerEvaluationController {
 
     @GetMapping
     public List<Map<String, Object>> listSellers(@RequestParam(value = "q", required = false) String q) {
-        String sql = "SELECT id, name, contact_info, location FROM seller WHERE 1=1";
+        String sql = "SELECT s.id, s.name, s.contact_info, s.location, " +
+                "(SELECT COUNT(*) FROM pet p WHERE p.seller_id = s.id) AS pet_count, " +
+                "(SELECT ROUND(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 1) " +
+                " FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id) AS avg_rating, " +
+                "(SELECT COUNT(*) FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id) AS review_count " +
+                "FROM seller s WHERE 1=1";
         List<Object> params = new ArrayList<>();
         if (q != null && !q.trim().isEmpty()) {
-            sql += " AND name LIKE ?";
+            sql += " AND s.name LIKE ?";
             params.add("%" + q.trim() + "%");
         }
-        sql += " ORDER BY id DESC LIMIT 100";
+        sql += " ORDER BY s.id DESC LIMIT 100";
         return jdbcTemplate.queryForList(sql, params.toArray());
     }
 
