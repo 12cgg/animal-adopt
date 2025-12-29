@@ -311,29 +311,13 @@ const handlePetClick = async (pet) => {
   }
 }
 
-// 处理领养申请
-const handleAdopt = async (petId) => {
-  try {
-    const userId = await getCurrentUserId()
-    if (!userId) {
-      ElMessage.error('请先登录')
-      return
-    }
-    
-    const response = await axios.post('/api/adoption-requests', {
-      pet_id: petId,
-      user_id: userId,
-    })
-    
-    ElMessage.success(`已提交 ${selectedPet.value.name} 的领养申请！请在"领养申请进程"中查看状态。`)
-    showDetail.value = false
-  } catch (error) {
-    console.error('提交领养申请失败:', error)
-    ElMessage.error(error.response?.data?.message || '提交领养申请失败')
-  }
+// 处理领养申请 - 跳转到领养表单页面
+const handleAdopt = (petId) => {
+  showDetail.value = false
+  router.push({ name: 'AdoptionForm', params: { petId } })
 }
 
-// 处理咨询
+// 处理咨询 - 创建对话并跳转到聊天室
 const handleConsult = async (petId, sellerId) => {
   try {
     const userId = await getCurrentUserId()
@@ -342,19 +326,23 @@ const handleConsult = async (petId, sellerId) => {
       return
     }
     
-    // 这里假设有一个创建咨询会话的API端点
-    // 实际API可能需要根据具体实现调整
+    if (!sellerId) {
+      ElMessage.warning('卖家信息不完整')
+      return
+    }
+    
+    // 创建或获取对话
     const response = await axios.post('/api/conversations', {
-      pet_id: petId,
-      seller_id: sellerId,
       user_id: userId,
+      seller_id: sellerId,
     })
     
-    ElMessage.success(`已创建与卖家的咨询会话！请前往“聊天室”查看。`)
     showDetail.value = false
+    // 跳转到聊天室并带上对话ID
+    router.push({ path: '/Conversation', query: { id: response.data.id } })
   } catch (error) {
     console.error('创建咨询会话失败:', error)
-    ElMessage.error(error.response?.data?.message || '创建咨询会话失败')
+    ElMessage.error('创建咨询会话失败')
   }
 }
 

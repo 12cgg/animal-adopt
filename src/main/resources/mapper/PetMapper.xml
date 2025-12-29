@@ -23,6 +23,13 @@
       <result column="seller_contact" property="contactInfo"/>
       <result column="seller_location" property="location"/>
     </association>
+    <collection property="images" ofType="org.example.animaladopt.pojo.PetImage">
+      <id column="img_id" property="id"/>
+      <result column="img_pet_id" property="petId"/>
+      <result column="img_url" property="url"/>
+      <result column="img_caption" property="caption"/>
+      <result column="img_is_primary" property="isPrimary"/>
+    </collection>
   </resultMap>
 
   <select id="findByFilters" resultMap="PetResult" parameterType="map">

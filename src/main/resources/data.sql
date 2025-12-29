@@ -1,12 +1,16 @@
--- filepath: d:\animal-adopt\src\main\resources\data.sql
--- Comprehensive schema for the animal-adopt application
--- Includes: users, sellers, pet types, pets, images, vaccination records,
--- adoption requests, messages, evaluations, conversations and helper tables.
-Drop database if exists animaladopt;
+-- -- filepath: d:\animal-adopt\src\main\resources\data.sql
+-- -- Comprehensive schema for the animal-adopt application
+-- -- Includes: users, sellers, pet types, pets, images, vaccination records,
+-- -- adoption requests, messages, evaluations, conversations and helper tables.
 
-CREATE DATABASE IF NOT EXISTS `animaladopt` DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
+DROP DATABASE IF EXISTS animaladopt;
+
+CREATE DATABASE IF NOT EXISTS `animaladopt`
+DEFAULT CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
 USE `animaladopt`;
-
+SET NAMES utf8mb4;
 DROP TABLE IF EXISTS `conversation_message`;
 DROP TABLE IF EXISTS `conversation`;
 DROP TABLE IF EXISTS `evaluation_videos`;
@@ -43,6 +47,7 @@ CREATE TABLE `seller` (
   `name` VARCHAR(150) NOT NULL,
   `contact_info` VARCHAR(300) DEFAULT NULL,
   `location` VARCHAR(300) DEFAULT NULL,
+  `profile_pic` VARCHAR(500) DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pet sellers or providers';
@@ -218,3 +223,7 @@ CREATE TABLE `conversation_message` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Messages within a conversation';
 
 -- End of file
+-- filepath: d:/animal-adopt/src/main/resources/data.sql
+-- Comprehensive schema for the animal-adopt application
+
+

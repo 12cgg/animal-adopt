@@ -75,15 +75,6 @@ public class PetController {
             if (breed != null && !breed.isEmpty()) filters.put("breed", breed);
 
             List<Pet> pets = petMapper.findByFilters(filters);
-
-            // 为每只宠物添加图片列表
-            for (Pet pet : pets) {
-                if (petImageMapper != null) {
-                    List<PetImage> images = petImageMapper.findByPetId(pet.getId());
-                    pet.setImages(images);
-                }
-            }
-
             return ResponseEntity.ok(pets);
         } catch (Exception e) {
             e.printStackTrace();

@@ -8,6 +8,7 @@ public class Conversation {
     private Long sellerId;
     private Boolean isUnread;
     private LocalDateTime lastUpdated;
+    private String sellerName;
 
     public Conversation() {}
     public Conversation(Long id, Long userId, Long sellerId, Boolean isUnread, LocalDateTime lastUpdated) { this.id = id; this.userId = userId; this.sellerId = sellerId; this.isUnread = isUnread; this.lastUpdated = lastUpdated; }
@@ -21,6 +22,8 @@ public class Conversation {
     public void setIsUnread(Boolean isUnread) { this.isUnread = isUnread; }
     public LocalDateTime getLastUpdated() { return lastUpdated; }
     public void setLastUpdated(LocalDateTime lastUpdated) { this.lastUpdated = lastUpdated; }
+    public String getSellerName() { return sellerName; }
+    public void setSellerName(String sellerName) { this.sellerName = sellerName; }
     @Override public String toString() { return "Conversation{"+"id="+id+"}"; }
 }
 

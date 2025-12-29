@@ -40,6 +40,8 @@ export async function cancelApplication(id) {
 export default {
   submitAdoption,
   getById,
+  getByUser: listByUser,
   listByUser,
+  cancel: cancelApplication,
   cancelApplication
 }

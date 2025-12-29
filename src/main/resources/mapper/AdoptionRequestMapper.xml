@@ -23,6 +23,14 @@
     SELECT * FROM adoption_request WHERE user_id = #{userId} ORDER BY submission_date DESC
   </select>
 
+  <select id="findByUserIdAndStatus" resultMap="RequestResult" parameterType="map">
+    SELECT * FROM adoption_request WHERE user_id = #{userId}
+    <if test="status != null and status != ''">
+      AND status = #{status}
+    </if>
+    ORDER BY submission_date DESC
+  </select>
+
   <insert id="insert" parameterType="org.example.animaladopt.pojo.AdoptionRequest" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO adoption_request (request_number, user_id, pet_id, address, occupation, experience, status, rejection_reason)
     VALUES (#{requestNumber}, #{userId}, #{petId}, #{address}, #{occupation}, #{experience}, #{status}, #{rejectionReason})
