@@ -8,18 +8,19 @@
     <result column="contact_info" property="contactInfo"/>
     <result column="location" property="location"/>
     <result column="created_at" property="createdAt"/>
+    <result column="profile_pic" property="profilePic"/>
   </resultMap>
 
   <select id="findAll" resultMap="SellerResult">
-    SELECT * FROM seller ORDER BY created_at DESC
+    SELECT s.*, si.url AS profile_pic FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id ORDER BY s.created_at DESC
   </select>
 
   <select id="findByNameLike" resultMap="SellerResult" parameterType="string">
-    SELECT * FROM seller WHERE name LIKE #{name} ORDER BY created_at DESC
+    SELECT s.*, si.url AS profile_pic FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE s.name LIKE #{name} ORDER BY s.created_at DESC
   </select>
 
   <select id="findById" resultMap="SellerResult" parameterType="long">
-    SELECT * FROM seller WHERE id = #{id}
+    SELECT s.*, si.url AS profile_pic FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE s.id = #{id}
   </select>
 
 </mapper>

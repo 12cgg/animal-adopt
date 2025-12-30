@@ -16,5 +16,9 @@ public interface ConversationMapper {
     List<ConversationMessage> findMessagesByConversationId(Long conversationId);
     int markAsRead(Long conversationId);
     int updateLastUpdated(Long conversationId);
+    
+    // 新增方法：根据ID获取用户名和商家名
+    String getUserNameById(Long userId);
+    String getSellerNameById(Long sellerId);
+    String getSellerAvatarById(Long sellerId);
 }
-

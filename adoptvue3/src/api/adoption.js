@@ -13,12 +13,22 @@ export async function submitAdoption(payload = {}, onUploadProgress) {
     payload.files.forEach(f => form.append('files', f))
   }
   // Do NOT set Content-Type here; let browser/axios populate the correct multipart boundary
-  const config = {}
+  const config = {
+    timeout: 120000, // 设置120秒超时，允许大文件上传
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  }
   if (onUploadProgress && typeof onUploadProgress === 'function') {
     config.onUploadProgress = onUploadProgress
   }
-  const res = await axios.post(base, form, config)
-  return res.data
+  try {
+    const res = await axios.post(base, form, config)
+    return res.data
+  } catch (error) {
+    // 重新抛出错误，让调用方处理
+    throw error
+  }
 }
 
 export async function getById(id) {

@@ -222,6 +222,17 @@ CREATE TABLE `conversation_message` (
   CONSTRAINT `fk_conv_msg_conv` FOREIGN KEY (`conversation_id`) REFERENCES `conversation`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Messages within a conversation';
 
+-- Create seller image table to store seller profile pictures
+CREATE TABLE IF NOT EXISTS `seller_image` (
+                                              `id` BIGINT NOT NULL AUTO_INCREMENT,
+                                              `seller_id` BIGINT NOT NULL,
+                                              `url` VARCHAR(1000) NOT NULL,
+    `image_type` VARCHAR(50) DEFAULT 'PROFILE',
+    PRIMARY KEY (`id`),
+    KEY `idx_seller_image_seller` (`seller_id`),
+    CONSTRAINT `fk_seller_image_seller` FOREIGN KEY (`seller_id`) REFERENCES `seller`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Seller profile images';
+
 -- End of file
 -- filepath: d:/animal-adopt/src/main/resources/data.sql
 -- Comprehensive schema for the animal-adopt application

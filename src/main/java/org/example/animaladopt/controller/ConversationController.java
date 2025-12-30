@@ -94,6 +94,15 @@ public class ConversationController {
     public ResponseEntity<?> getMessages(@PathVariable Long id) {
         try {
             List<ConversationMessage> messages = conversationMapper.findMessagesByConversationId(id);
+            
+            // 为每条消息添加发送者头像信息
+            for (ConversationMessage msg : messages) {
+                if (msg.getSenderType() == SenderType.SELLER) {
+                    String avatar = conversationMapper.getSellerAvatarById(msg.getSenderId());
+                    msg.setSenderAvatar(avatar);
+                }
+            }
+            
             return ResponseEntity.ok(messages);
         } catch (Exception e) {
             e.printStackTrace();
@@ -122,10 +131,13 @@ public class ConversationController {
             conversationMapper.insertMessage(message);
             conversationMapper.updateLastUpdated(id);
             
-            // 标记对话为未读（对于接收方）
-            Conversation conv = conversationMapper.findById(id);
-            if (conv != null) {
-                conv.setIsUnread(true);
+            // 获取发送者名字和头像并设置
+            String senderName = getSenderName(SenderType.valueOf(senderTypeStr), senderId);
+            message.setSenderName(senderName);
+            
+            if (SenderType.valueOf(senderTypeStr) == SenderType.SELLER) {
+                String avatar = conversationMapper.getSellerAvatarById(senderId);
+                message.setSenderAvatar(avatar);
             }
 
             return ResponseEntity.ok(message);
@@ -133,6 +145,26 @@ public class ConversationController {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("message", "发送消息失败", "error", e.getMessage()));
         }
+    }
+    
+    // 辅助方法：根据发送者类型和ID获取发送者名字
+    private String getSenderName(SenderType senderType, Long senderId) {
+        if (senderType == SenderType.USER) {
+            try {
+                String name = conversationMapper.getUserNameById(senderId);
+                return name != null ? name : "用户" + senderId;
+            } catch (Exception e) {
+                return "用户" + senderId;
+            }
+        } else if (senderType == SenderType.SELLER) {
+            try {
+                String name = conversationMapper.getSellerNameById(senderId);
+                return name != null ? name : "商家" + senderId;
+            } catch (Exception e) {
+                return "商家" + senderId;
+            }
+        }
+        return "未知用户";
     }
 
     /**

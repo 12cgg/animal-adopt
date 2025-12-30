@@ -1,20 +1,20 @@
 USE animaladopt;
 
 -- 插入用户数据
-INSERT INTO `user_account` (`username`, `password`, `email`, `phone`, `address`, `occupation`, `experience`, `profile_pic`)
+INSERT INTO `user_account` (`id`,`username`, `password`, `email`, `phone`, `address`, `occupation`, `experience`, `profile_pic`)
 VALUES
-    ('admin', '123456', 'admin@example.com', '1234567890', '测试市测试街123号', '工程师', '有5年猫狗饲养经验', NULL),
-    ('john_doe', 'password123', 'john@example.com', '1234567891', '斯普林菲尔德橡树大道456号', '教师', '有小型动物饲养经验', NULL),
-    ('sarah_smith', 'password123', 'sarah@example.com', '1234567892', '河滨市枫叶路789号', '兽医', '具备专业动物护理经验', NULL),
-    ('mike_wilson', 'password123', 'mike@example.com', '1234567893', '湖畔市松树街321号', '软件开发工程师', '首次养宠物', NULL);
+    (1,'admin', '123456', 'admin@example.com', '1234567890', '测试市测试街123号', '工程师', '有5年猫狗饲养经验', NULL),
+    (2,'john_doe', 'password123', 'john@example.com', '1234567891', '斯普林菲尔德橡树大道456号', '教师', '有小型动物饲养经验', NULL),
+    (3,'sarah_smith', 'password123', 'sarah@example.com', '1234567892', '河滨市枫叶路789号', '兽医', '具备专业动物护理经验', NULL),
+    (4,'mike_wilson', 'password123', 'mike@example.com', '1234567893', '湖畔市松树街321号', '软件开发工程师', '首次养宠物', NULL);
 
 -- 插入卖家数据
-INSERT INTO `seller` (`name`, `contact_info`, `location`)
+INSERT INTO `seller` (`id`, `name`, `contact_info`, `location`)
 VALUES
-    ('快乐宠物店', 'seller@example.com | 555-0001', '市中心宠物街123号'),
-    ('爱欣爪印救助站', 'rescue@lovingpaws.com | 555-0002', '上城区救助路456号'),
-    ('家庭宠物中心', 'info@familypet.com | 555-0003', '郊区家庭大道789号'),
-    ('Animal Haven', 'contact@animalhaven.org | 555-0004', '市中心庇护街321号');
+    (1, '快乐宠物店', 'seller@example.com | 555-0001', '市中心宠物街123号'),
+    (2, '爱欣爪印救助站', 'rescue@lovingpaws.com | 555-0002', '上城区救助路456号'),
+    (3, '家庭宠物中心', 'info@familypet.com | 555-0003', '郊区家庭大道789号'),
+    (4, 'Animal Haven', 'contact@animalhaven.org | 555-0004', '市中心庇护街321号');
 
 -- 插入宠物类型
 INSERT INTO `pet_type` (`id`,`name`)
@@ -75,20 +75,20 @@ VALUES
     (7, 'https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=400', 'Mittens威严的外观', 1),
     (8, 'https://images.unsplash.com/photo-1606214174585-fe31582dc6ee?w=400', 'Oliver玩耍', 1),
     (9, 'https://images.unsplash.com/photo-1519052537078-e6302a4968d4?w=400', 'Shadow休息', 1),
-    (10, 'https://images.unsplash.com/photo-1572688484438-313a6e50c333?w=400', 'Ginger威严', 1);
+    (10, '/uploads/images/tabby-maine-coon.jpg', 'Ginger威严', 1);
 
 -- 插入宠物图片 (鸟类)
 INSERT INTO `pet_image` (`pet_id`, `url`, `caption`, `is_primary`)
 VALUES
     (11, 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=400', 'Tweety唱歌', 1),
-    (12, 'https://images.unsplash.com/photo-1580859690506-e5e4895d25f7?w=400', 'Polly说话', 1),
-    (13, 'https://images.unsplash.com/photo-1559054663-e8d23211b494?w=400', 'Kiwi在栖木上', 1);
+    (12, '/uploads/images/polly.webp', 'Polly说话', 1),
+    (13, '/uploads/images/budgie.jpg', 'Kiwi在栖木上', 1);
 
 -- 插入宠物图片 (小型哺乳动物)
 INSERT INTO `pet_image` (`pet_id`, `url`, `caption`, `is_primary`)
 VALUES
     (14, 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400', 'Nibbles进食', 1),
-    (15, 'https://images.unsplash.com/photo-1548681528-6a5c45b66b42?w=400', 'Squeaky肖像', 1),
+    (15, '/uploads/images/pig.webp', 'Squeaky肖像', 1),
     (16, 'https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=400', 'Whisker在栖息地', 1);
 
 -- 插入疫苗记录
@@ -139,7 +139,7 @@ VALUES
 -- 插入评价
 INSERT INTO `evaluation` (`user_id`, `pet_id`, `health_rating`, `process_rating`, `service_rating`, `comment`)
 VALUES
-    (2, 6, 5, 5, 5, 'Whiskers真是太棒了！领养流程顺畅，工作人员非常有帮助。强烈推荐！'),
+    (1, 6, 5, 5, 5, 'Whiskers真是太棒了！领养流程顺畅，工作人员非常有帮助。强烈推荐！'),
     (3, 3, 5, 4, 5, 'Luna非常适合我们的家庭。她训练有素，性格温顺。流程比预期时间稍长，但很值得。');
 
 -- 插入评价图片
@@ -170,6 +170,15 @@ VALUES
     (3, 'SELLER', 1, 'Luna已经和其他狗社会化了，通常表现良好。我们建议进行有监督的介绍。'),
     (4, 'USER', 4, 'Oliver喜欢什么类型的玩具？'),
     (4, 'SELLER', 3, 'Oliver喜欢羽毛棒和激光笔！他非常活泼好动。');
+
+
+-- Insert seller images
+INSERT INTO `seller_image` (`seller_id`, `url`, `image_type`)
+VALUES
+    (1, '/uploads/images/happy_house.webp', 'PROFILE'),
+    (2, '/uploads/images/pawn.webp', 'PROFILE'),
+    (3, '/uploads/images/family_house.webp', 'PROFILE'),
+    (4, '/uploads/images/animal_haven.webp', 'PROFILE');
 
 -- Query validation
 SELECT 'Data insertion completed successfully!' AS status;

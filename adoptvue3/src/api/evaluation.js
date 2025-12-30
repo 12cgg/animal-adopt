@@ -1,20 +1,18 @@
 // API for evaluations
+import axios from 'axios'
+
 export default {
   async listBySeller(sellerId) {
-    const res = await fetch(`/api/sellers/${sellerId}/evaluations`)
-    return res.json()
+    const res = await axios.get(`/api/sellers/${sellerId}/evaluations`)
+    return res.data
   },
   async post(sellerId, payload) {
-    const res = await fetch(`/api/sellers/${sellerId}/evaluations`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    return res.json()
+    const res = await axios.post(`/api/sellers/${sellerId}/evaluations`, payload)
+    return res.data
   },
   async like(evaluationId) {
-    const res = await fetch(`/api/sellers/evaluations/${evaluationId}/like`, { method: 'POST' })
-    return res.json()
+    const res = await axios.post(`/api/sellers/evaluations/${evaluationId}/like`)
+    return res.data
   },
   // Upload media files (multipart/form-data) - returns array of URLs
   async uploadMedia(files) {
@@ -22,22 +20,19 @@ export default {
     if (files && files.length) {
       files.forEach(f => form.append('files', f))
     }
-    const res = await fetch('/api/sellers/evaluations/upload', {
-      method: 'POST',
-      body: form
+    const res = await axios.post('/api/sellers/evaluations/upload', form, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
     })
-    return res.json()
+    return res.data
   },
   async getReplies(evaluationId) {
-    const res = await fetch(`/api/sellers/evaluations/${evaluationId}/replies`)
-    return res.json()
+    const res = await axios.get(`/api/sellers/evaluations/${evaluationId}/replies`)
+    return res.data
   },
   async postReply(evaluationId, payload) {
-    const res = await fetch(`/api/sellers/evaluations/${evaluationId}/replies`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    return res.json()
+    const res = await axios.post(`/api/sellers/evaluations/${evaluationId}/replies`, payload)
+    return res.data
   }
 }

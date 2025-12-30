@@ -8,6 +8,7 @@ public class Seller {
     private String contactInfo;
     private String location;
     private LocalDateTime createdAt;
+    private String profilePic;
 
     public Seller() {
     }
@@ -18,6 +19,15 @@ public class Seller {
         this.contactInfo = contactInfo;
         this.location = location;
         this.createdAt = createdAt;
+    }
+    
+    public Seller(Long id, String name, String contactInfo, String location, LocalDateTime createdAt, String profilePic) {
+        this.id = id;
+        this.name = name;
+        this.contactInfo = contactInfo;
+        this.location = location;
+        this.createdAt = createdAt;
+        this.profilePic = profilePic;
     }
 
     public Long getId() { return id; }
@@ -30,6 +40,8 @@ public class Seller {
     public void setLocation(String location) { this.location = location; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getProfilePic() { return profilePic; }
+    public void setProfilePic(String profilePic) { this.profilePic = profilePic; }
 
     @Override
     public String toString() {

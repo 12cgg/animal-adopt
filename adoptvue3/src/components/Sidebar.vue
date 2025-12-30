@@ -11,26 +11,26 @@ const menuItems = [
   {
     path: '/home',
     name: '动物领养区',
-    icon: '🐾'
+    icon: '🐾' // 或者使用 Element Plus 图标
   },
   {
-    path:'/seller',
-    name:'商家中心',
-    icon: '📦'
+    path: '/seller',
+    name: '商家中心',
+    icon: '🏪'
   },
   {
-    path:'/progress',
-    name:'领养申请进程',
+    path: '/progress',
+    name: '领养申请进程',
     icon: '📋'
   },
   {
-    path:'/Conversation',
-    name:'聊天室',
+    path: '/Conversation',
+    name: '聊天室',
     icon: '💬'
   },
   {
-    path:'/my',
-    name:'我的',
+    path: '/my',
+    name: '我的',
     icon: '👤'
   }
 ]

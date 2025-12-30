@@ -184,8 +184,22 @@ async function submit() {
     }
   } catch (e) {
     console.error('adoption submit error', e)
-    const serverMsg = e?.response?.data || e?.message || '提交失败'
-    ElMessage.error('提交失败：' + (typeof serverMsg === 'string' ? serverMsg : JSON.stringify(serverMsg)))
+    let errorMessage = '提交失败'
+    
+    if (e.code === 'ECONNABORTED' || e.message.includes('timeout')) {
+      errorMessage = '请求超时，请稍后重试'
+    } else if (e.response?.status === 413) {
+      errorMessage = '请求数据过大，请减少上传图片数量或压缩图片后重试'
+    } else if (e.response?.status === 400) {
+      errorMessage = '请求数据格式错误，请检查输入信息'
+    } else if (e.response?.status === 500) {
+      errorMessage = '服务器内部错误，请稍后重试'
+    } else {
+      const serverMsg = e?.response?.data || e?.message || '提交失败'
+      errorMessage = '提交失败：' + (typeof serverMsg === 'string' ? serverMsg : JSON.stringify(serverMsg))
+    }
+    
+    ElMessage.error(errorMessage)
   } finally {
     submitting.value = false
     uploading.value = false

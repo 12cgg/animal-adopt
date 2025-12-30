@@ -10,6 +10,8 @@ public class ConversationMessage {
     private String messageContent;
     private LocalDateTime sentAt;
     private Boolean isRead;
+    private String senderName; // 新增发送者名字字段
+    private String senderAvatar; // 新增发送者头像字段
 
     public ConversationMessage() {}
     public ConversationMessage(Long id, Long conversationId, SenderType senderType, Long senderId, String messageContent, LocalDateTime sentAt, Boolean isRead) { this.id = id; this.conversationId = conversationId; this.senderType = senderType; this.senderId = senderId; this.messageContent = messageContent; this.sentAt = sentAt; this.isRead = isRead; }
@@ -27,6 +29,10 @@ public class ConversationMessage {
     public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }
+    // 新增getter和setter方法
+    public String getSenderName() { return senderName; }
+    public void setSenderName(String senderName) { this.senderName = senderName; }
+    public String getSenderAvatar() { return senderAvatar; }
+    public void setSenderAvatar(String senderAvatar) { this.senderAvatar = senderAvatar; }
     @Override public String toString() { return "ConversationMessage{"+"id="+id+"}"; }
 }
-

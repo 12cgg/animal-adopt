@@ -84,6 +84,7 @@ import { useRoute } from 'vue-router'
 import sellerApi from '../api/seller.js'
 import evaluationApi from '../api/evaluation.js'
 import { ElMessage } from 'element-plus'
+import axios from 'axios'
 
 const route = useRoute()
 const sellerId = Number(route.params.id)
@@ -117,11 +118,18 @@ async function load() {
 
   // load seller info from seller list endpoint as simple approach
   try {
-    const list = await sellerApi.list('')
-    const s = list.find(x => Number(x.id) === Number(sellerId))
-    seller.value = s || { id: sellerId, name: '商家 ' + sellerId }
+    // 直接从后端获取特定卖家信息，而不是从列表中查找
+    const response = await axios.get(`/api/sellers/${sellerId}`)
+    seller.value = response.data
   } catch (e) {
-    seller.value = { id: sellerId, name: '商家 ' + sellerId }
+    // 如果上面的方法失败，使用卖家列表作为备用方案
+    try {
+      const list = await sellerApi.list('')
+      const s = list.find(x => Number(x.id) === Number(sellerId))
+      seller.value = s || { id: sellerId, name: '商家 ' + sellerId }
+    } catch (err) {
+      seller.value = { id: sellerId, name: '商家 ' + sellerId }
+    }
   }
 
   try {

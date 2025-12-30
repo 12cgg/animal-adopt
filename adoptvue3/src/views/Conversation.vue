@@ -1,24 +1,24 @@
 <template>
   <div class="conversation-page">
     <div class="conversation-container">
-      <!-- 左侧对话列表 -->
-      <div class="conversation-list">
-        <div class="list-header">
-          <h3>我的对话</h3>
+      <!-- 左侧商家列表 -->
+      <div class="seller-info">
+        <div class="seller-header">
+          <h3>商家列表</h3>
         </div>
-        <div v-loading="loadingList" class="list-content">
+        <div v-loading="loadingList" class="seller-content">
           <div v-if="conversations.length === 0" class="empty-list">
-            <p>暂无对话</p>
+            <p>暂无商家对话</p>
           </div>
-          <div 
-            v-for="conv in conversations" 
-            :key="conv.id" 
-            class="conversation-item"
-            :class="{ active: currentConvId === conv.id, unread: conv.isUnread }"
-            @click="selectConversation(conv)"
+          <div
+              v-for="conv in conversations"
+              :key="conv.id"
+              class="conversation-item"
+              :class="{ active: currentConvId === conv.id, unread: conv.isUnread }"
+              @click="selectConversation(conv)"
           >
             <div class="conv-avatar">
-              <img src="https://via.placeholder.com/40" alt="" />
+              <img :src="conv.sellerAvatar || 'https://via.placeholder.com/40'" alt="" />
               <span v-if="conv.isUnread" class="unread-dot"></span>
             </div>
             <div class="conv-info">
@@ -37,38 +37,78 @@
         <template v-else>
           <!-- 聊天头部 -->
           <div class="chat-header">
-            <h3>{{ currentConv?.sellerName || '卖家 #' + currentConv?.sellerId }}</h3>
+            <div class="header-content">
+              <div class="seller-avatar">
+                <img :src="currentConv?.sellerAvatar || 'https://via.placeholder.com/36'" alt="" />
+              </div>
+              <h3>{{ currentConv?.sellerName || '卖家 #' + currentConv?.sellerId }}</h3>
+            </div>
           </div>
-          
+
           <!-- 消息列表 -->
           <div class="messages-container" ref="messagesContainer">
             <div v-loading="loadingMessages" class="messages-list">
-              <div 
-                v-for="msg in messages" 
-                :key="msg.id" 
-                class="message-item"
-                :class="{ 'message-mine': msg.senderType === 'USER' }"
+              <div
+                  v-for="msg in messages"
+                  :key="msg.id || msg.messageId || msg._id"
+                  class="message-wrapper"
+                  :class="{ 'message-mine': isMessageMine(msg) }"
               >
-                <div class="message-bubble">
-                  <div class="message-content">{{ msg.messageContent }}</div>
-                  <div class="message-time">{{ formatTime(msg.sentAt) }}</div>
+                <!-- 商家消息（左侧，白色背景） -->
+                <div v-if="!isMessageMine(msg)" class="message-item message-left">
+                  <div class="message-avatar">
+                    <img :src="msg.senderAvatar || currentConv?.sellerAvatar || 'https://via.placeholder.com/32'" alt="" />
+                  </div>
+                  <div class="message-content-wrapper">
+                    <div class="message-sender seller-sender">{{ getSenderName(msg) }}</div>
+                    <div class="message-bubble bubble-white">
+                      <div class="message-text">{{ getMessageContent(msg) }}</div>
+                      <div class="message-time">{{ getMessageTime(msg) }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- admin消息（右侧，绿色背景） -->
+                <div v-else class="message-item message-right">
+                  <div class="message-content-wrapper">
+                    <div class="message-sender admin-sender">{{ getSenderName(msg) }}</div>
+                    <div class="message-bubble bubble-green">
+                      <div class="message-text">{{ getMessageContent(msg) }}</div>
+                      <div class="message-time">{{ getMessageTime(msg) }}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
+
               <div v-if="messages.length === 0" class="no-messages">
-                <p>暂无消息，发送第一条消息开始聊天吧！</p>
+                <div class="empty-icon">💬</div>
+                <p>开始对话吧</p>
               </div>
             </div>
           </div>
-          
+
           <!-- 输入区域 -->
           <div class="input-area">
-            <el-input 
-              v-model="newMessage" 
-              placeholder="输入消息..." 
-              @keyup.enter="sendMessage"
-              :disabled="sending"
-            />
-            <el-button type="primary" @click="sendMessage" :loading="sending">发送</el-button>
+            <el-input
+                v-model="newMessage"
+                placeholder="输入消息..."
+                @keyup.enter="sendMessage"
+                :disabled="sending"
+                class="message-input"
+            >
+              <template #suffix>
+                <el-button
+                    type="primary"
+                    @click="sendMessage"
+                    :loading="sending"
+                    :disabled="!newMessage.trim()"
+                    class="send-button"
+                    circle
+                >
+                  <span v-if="!sending">发送</span>
+                </el-button>
+              </template>
+            </el-input>
           </div>
         </template>
       </div>
@@ -109,17 +149,99 @@ const getUserId = () => {
   return null
 }
 
+// 辅助：判断消息是否是当前用户发送的（USER类型=我的消息，在右侧显示）
+const isMessageMine = (msg) => {
+  try {
+    // 优先根据 sender_type 判断：USER=用户(我)，SELLER=商家
+    const senderType = (msg.senderType ?? msg.sender_type ?? msg.type ?? '').toString().toUpperCase()
+
+    // 如果是 USER 类型，说明是用户发送的，显示在右侧
+    if (senderType === 'USER' || senderType === 'U') {
+      return true
+    }
+
+    // 如果是 SELLER 类型，说明是商家发送的，显示在左侧
+    if (senderType === 'SELLER' || senderType === 'S') {
+      return false
+    }
+
+    // 如果没有 sender_type，再根据 sender_id 判断
+    const myId = getUserId()
+    if (myId != null) {
+      if (msg.senderId != null && String(msg.senderId) === String(myId)) return true
+      if (msg.sender_id != null && String(msg.sender_id) === String(myId)) return true
+    }
+  } catch (e) {
+    console.error('判断消息发送者失败:', e)
+  }
+  return false
+}
+
+// 辅助：获取消息内容
+const getMessageContent = (msg) => {
+  if (!msg) return '消息内容为空'
+  console.log('获取消息内容:', msg)
+  return msg.content ??
+      msg.messageContent ??
+      msg.message_content ??
+      msg.message ??
+      msg.text ??
+      (msg.id ? '消息加载中...' : '消息内容为空')
+}
+
+// 辅助：获取发送者名称
+const getSenderName = (msg) => {
+  if (!msg) return ''
+
+  // 优先使用返回的 senderName 字段
+  if (msg.senderName ?? msg.sender_name ?? msg.sender) {
+    return msg.senderName ?? msg.sender_name ?? msg.sender
+  }
+
+  // 根据 sender_type 判断
+  const senderType = (msg.senderType ?? msg.sender_type ?? msg.type ?? '').toString().toUpperCase()
+
+  if (senderType === 'USER' || senderType === 'U') {
+    return 'admin'  // 用户显示为 admin
+  } else if (senderType === 'SELLER' || senderType === 'S') {
+    // 商家显示商家名称
+    return currentConv.value?.sellerName ?? ('卖家 #' + (currentConv.value?.sellerId ?? ''))
+  }
+
+  // 兜底逻辑
+  return isMessageMine(msg) ? 'admin' : (currentConv.value?.sellerName ?? '商家')
+}
+
+// 辅助：获取消息时间并格式化
+const getMessageTime = (msg) => {
+  const ts = msg.sentAt ??
+      msg.sent_at ??
+      msg.createdAt ??
+      msg.created_at ??
+      msg.time ??
+      msg.sentTime
+  return formatTime(ts)
+}
+
 // 加载对话列表
 const loadConversations = async () => {
   const userId = getUserId()
-  if (!userId) return
-  
+  if (!userId) {
+    console.error('未获取到用户ID')
+    ElMessage.error('请先登录')
+    return
+  }
+
   loadingList.value = true
   try {
+    console.log('正在加载对话列表，用户ID:', userId)
     const res = await axios.get(`/api/conversations/user/${userId}`)
+    console.log('对话列表响应:', res.data)
     conversations.value = res.data || []
+    console.log('设置对话列表后:', conversations.value)
   } catch (e) {
     console.error('加载对话列表失败:', e)
+    ElMessage.error('加载对话列表失败: ' + (e.message || '网络错误'))
   } finally {
     loadingList.value = false
   }
@@ -127,10 +249,11 @@ const loadConversations = async () => {
 
 // 选择对话
 const selectConversation = async (conv) => {
+  console.log('选择对话:', conv)
   currentConvId.value = conv.id
   currentConv.value = conv
   await loadMessages(conv.id)
-  
+
   // 标记为已读
   if (conv.isUnread) {
     try {
@@ -144,13 +267,31 @@ const selectConversation = async (conv) => {
 
 // 加载消息
 const loadMessages = async (convId) => {
+  if (!convId) {
+    console.error('无效的对话ID:', convId)
+    return
+  }
+
   loadingMessages.value = true
   try {
+    console.log('正在加载消息，对话ID:', convId)
     const res = await axios.get(`/api/conversations/${convId}/messages`)
+    console.log('消息响应:', res.data)
+
+    if (Array.isArray(res.data)) {
+      console.log('消息数组长度:', res.data.length)
+      if (res.data.length > 0) {
+        console.log('第一条消息内容:', res.data[0])
+        console.log('第一条消息完整对象:', JSON.stringify(res.data[0], null, 2))
+      }
+    }
+
     messages.value = res.data || []
+    console.log('设置消息后:', messages.value)
     scrollToBottom()
   } catch (e) {
     console.error('加载消息失败:', e)
+    ElMessage.error('加载消息失败: ' + (e.message || '网络错误'))
   } finally {
     loadingMessages.value = false
   }
@@ -159,13 +300,13 @@ const loadMessages = async (convId) => {
 // 发送消息
 const sendMessage = async () => {
   if (!newMessage.value.trim() || !currentConvId.value) return
-  
+
   const userId = getUserId()
   if (!userId) {
     ElMessage.warning('请先登录')
     return
   }
-  
+
   sending.value = true
   try {
     const res = await axios.post(`/api/conversations/${currentConvId.value}/messages`, {
@@ -173,8 +314,12 @@ const sendMessage = async () => {
       sender_type: 'USER',
       sender_id: userId
     })
-    
-    messages.value.push(res.data)
+
+    const added = res.data ?? {}
+    if (added.content == null && added.messageContent) added.content = added.messageContent
+    if (added.sender_id == null && added.senderId) added.sender_id = added.senderId
+
+    messages.value.push(added)
     newMessage.value = ''
     scrollToBottom()
   } catch (e) {
@@ -189,7 +334,15 @@ const sendMessage = async () => {
 const scrollToBottom = () => {
   nextTick(() => {
     if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+      if (messagesContainer.value instanceof HTMLElement) {
+        messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+      }
+      else if (messagesContainer.value.$el) {
+        messagesContainer.value.$el.scrollTop = messagesContainer.value.$el.scrollHeight
+      }
+      else if (messagesContainer.value.scrollTop !== undefined) {
+        messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+      }
     }
   })
 }
@@ -198,9 +351,10 @@ const scrollToBottom = () => {
 const formatTime = (dateStr) => {
   if (!dateStr) return ''
   const date = new Date(dateStr)
+  if (isNaN(date.getTime())) return ''
   const now = new Date()
   const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24))
-  
+
   if (diffDays === 0) {
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
   } else if (diffDays === 1) {
@@ -214,15 +368,27 @@ const formatTime = (dateStr) => {
 
 // 初始化
 onMounted(async () => {
+  console.log('开始初始化聊天页面')
   await loadConversations()
-  
-  // 如果有指定的对话 ID，自动选中
+  console.log('对话列表加载完成，数量:', conversations.value.length)
+
   const convId = route.query.id
   if (convId) {
-    const conv = conversations.value.find(c => c.id == convId)
-    if (conv) {
-      selectConversation(conv)
-    }
+    console.log('尝试选中指定对话ID:', convId)
+    setTimeout(() => {
+      const conv = conversations.value.find(c => c.id == convId)
+      if (conv) {
+        console.log('找到对话，开始选中:', conv)
+        selectConversation(conv)
+      } else {
+        console.log('未找到指定ID的对话:', convId)
+      }
+    }, 100)
+  } else if (conversations.value.length > 0) {
+    console.log('选中第一个对话:', conversations.value[0])
+    selectConversation(conversations.value[0])
+  } else {
+    console.log('没有找到任何对话')
   }
 })
 </script>
@@ -231,88 +397,110 @@ onMounted(async () => {
 .conversation-page {
   height: calc(100vh - 40px);
   padding: 20px;
-  background-color: #f5f5f5;
+  background: #f5f7fa;
 }
 
 .conversation-container {
   display: flex;
   height: 100%;
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
 
-/* 左侧对话列表 */
-.conversation-list {
-  width: 280px;
-  border-right: 1px solid #f0f0f0;
+/* 左侧商家列表 */
+.seller-info {
+  width: 320px;
+  border-right: 1px solid #e0e0e0;
   display: flex;
   flex-direction: column;
+  background: white;
 }
 
-.list-header {
-  padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+.seller-header {
+  padding: 28px;
+  border-bottom: 1px solid #e0e0e0;
+  background: white;
 }
 
-.list-header h3 {
+.seller-header h3 {
   margin: 0;
-  font-size: 16px;
-  color: #333;
+  font-size: 18px;
+  font-weight: 600;
+  color: #2c3e50;
 }
 
-.list-content {
+.seller-content {
   flex: 1;
   overflow-y: auto;
 }
 
 .empty-list {
-  padding: 40px 20px;
+  padding: 60px 20px;
   text-align: center;
-  color: #999;
+  color: #95a5a6;
+  font-size: 14px;
 }
 
 .conversation-item {
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: 16px 20px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.3s ease;
+  background: white;
+  margin: 0;
+  border-bottom: 1px solid #f5f5f5;
 }
 
 .conversation-item:hover {
-  background-color: #f7f7f7;
+  background: #f8f9fa;
 }
 
 .conversation-item.active {
-  background-color: #e8f4ff;
+  background: #efefef;
+  border-left: 3px solid #efefef;
+  padding-left: 17px;
 }
 
 .conversation-item.unread {
-  background-color: #fff5f5;
+  background: #fff3e0;
 }
 
 .conv-avatar {
   position: relative;
-  margin-right: 12px;
+  margin-right: 14px;
 }
 
 .conv-avatar img {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
+  border: 2px solid #f0f0f0;
 }
 
 .unread-dot {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 10px;
-  height: 10px;
-  background-color: #f56c6c;
+  top: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
   border-radius: 50%;
   border: 2px solid white;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
 }
 
 .conv-info {
@@ -321,15 +509,15 @@ onMounted(async () => {
 }
 
 .conv-name {
-  font-weight: 500;
-  color: #333;
-  font-size: 14px;
+  font-weight: 600;
+  color: #2c3e50;
+  font-size: 15px;
+  margin-bottom: 4px;
 }
 
 .conv-time {
   font-size: 12px;
-  color: #999;
-  margin-top: 4px;
+  color: #95a5a6;
 }
 
 /* 右侧聊天区域 */
@@ -337,6 +525,7 @@ onMounted(async () => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  background: white;
 }
 
 .no-chat-selected {
@@ -344,84 +533,235 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
+  background: #f5f7fa;
 }
 
 .chat-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e0e0e0;
+  background: white;
+  box-shadow: none;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.seller-avatar img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #f0f0f0;
 }
 
 .chat-header h3 {
   margin: 0;
-  font-size: 16px;
-  color: #333;
+  font-size: 17px;
+  font-weight: 600;
+  color: #2c3e50;
 }
 
 .messages-container {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
-  background-color: #f7f8fa;
+  padding: 24px;
+  background: #f5f7fa;
 }
 
 .messages-list {
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .no-messages {
   text-align: center;
-  color: #999;
-  padding: 40px;
+  color: #95a5a6;
+  padding: 80px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.message-wrapper {
+  margin-bottom: 20px;
+  animation: messageSlideIn 0.3s ease;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .message-item {
-  margin-bottom: 16px;
   display: flex;
+  gap: 10px;
 }
 
-.message-item.message-mine {
+.message-left {
+  justify-content: flex-start;
+}
+
+.message-right {
   justify-content: flex-end;
 }
 
+.message-avatar img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.message-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  max-width: 65%;
+}
+
+.message-sender {
+  font-size: 12px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+  font-weight: 500;
+}
+
+.seller-sender {
+  color: #7f8c8d;
+}
+
+.admin-sender {
+  text-align: right;
+  color: #4caf50;
+}
+
 .message-bubble {
-  max-width: 70%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background-color: white;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  padding: 12px 16px;
+  border-radius: 16px;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease;
 }
 
-.message-mine .message-bubble {
-  background-color: #409eff;
+.message-bubble:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.bubble-white {
+  background: white;
+  border: 1px solid #e8f5e9;
+  border-bottom-left-radius: 4px;
+}
+
+.bubble-green {
+  background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%);
   color: white;
+  border-bottom-right-radius: 4px;
 }
 
-.message-content {
+.message-text {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
   word-break: break-word;
+  margin-bottom: 6px;
+}
+
+.bubble-green .message-text {
+  color: white;
 }
 
 .message-time {
   font-size: 11px;
-  color: #999;
-  margin-top: 4px;
+  color: #bdc3c7;
   text-align: right;
 }
 
-.message-mine .message-time {
-  color: rgba(255, 255, 255, 0.7);
+.bubble-green .message-time {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* 输入区域 */
 .input-area {
-  padding: 16px 20px;
-  border-top: 1px solid #f0f0f0;
-  display: flex;
-  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid #e0e0e0;
+  background: white;
+  box-shadow: none;
 }
 
-.input-area .el-input {
-  flex: 1;
+.message-input {
+  --el-input-border-radius: 24px;
+}
+
+.message-input :deep(.el-input__wrapper) {
+  border-radius: 24px;
+  padding: 12px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+}
+
+.message-input :deep(.el-input__wrapper):hover {
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.15);
+}
+
+.message-input :deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.25);
+  border-color: #4caf50;
+}
+
+.send-button {
+  background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%);
+  border: none;
+  font-weight: 600;
+  padding: 8px 24px;
+  transition: all 0.3s ease;
+}
+
+.send-button:hover {
+  background: linear-gradient(135deg, #4caf50 0%, #43a047 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.send-button:active {
+  transform: translateY(0);
+}
+
+/* 滚动条美化 */
+.seller-content::-webkit-scrollbar,
+.messages-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.seller-content::-webkit-scrollbar-track,
+.messages-container::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+
+.seller-content::-webkit-scrollbar-thumb,
+.messages-container::-webkit-scrollbar-thumb {
+  background: #c8e6c9;
+  border-radius: 3px;
+}
+
+.seller-content::-webkit-scrollbar-thumb:hover,
+.messages-container::-webkit-scrollbar-thumb:hover {
+  background: #a5d6a7;
 }
 </style>

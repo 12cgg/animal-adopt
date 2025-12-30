@@ -31,12 +31,12 @@ public class SellerEvaluationController {
 
     @GetMapping
     public List<Map<String, Object>> listSellers(@RequestParam(value = "q", required = false) String q) {
-        String sql = "SELECT s.id, s.name, s.contact_info, s.location, " +
+        String sql = "SELECT s.id, s.name, s.contact_info, s.location, si.url AS avatar, " +
                 "(SELECT COUNT(*) FROM pet p WHERE p.seller_id = s.id) AS pet_count, " +
-                "(SELECT ROUND(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 1) " +
-                " FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id) AS avg_rating, " +
+                "COALESCE((SELECT ROUND(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 1) " +
+                " FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id), 0.0) AS avg_rating, " +
                 "(SELECT COUNT(*) FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id) AS review_count " +
-                "FROM seller s WHERE 1=1";
+                "FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE 1=1";
         List<Object> params = new ArrayList<>();
         if (q != null && !q.trim().isEmpty()) {
             sql += " AND s.name LIKE ?";
@@ -46,10 +46,37 @@ public class SellerEvaluationController {
         return jdbcTemplate.queryForList(sql, params.toArray());
     }
 
+    @GetMapping("/{sellerId}")
+    public Map<String, Object> getSeller(@PathVariable Long sellerId) {
+        String sql = "SELECT s.id, s.name, s.contact_info as contactInfo, s.location, si.url AS avatar, " +
+                "(SELECT COUNT(*) FROM pet p WHERE p.seller_id = s.id) AS pet_count, " +
+                "COALESCE((SELECT ROUND(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 1) " +
+                " FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id), 0.0) AS avg_rating, " +
+                "(SELECT COUNT(*) FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id) AS review_count " +
+                "FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE s.id = ?";
+        
+        List<Map<String, Object>> result = jdbcTemplate.queryForList(sql, sellerId);
+        
+        if (result.isEmpty()) {
+            Map<String, Object> emptySeller = new HashMap<>();
+            emptySeller.put("id", sellerId);
+            emptySeller.put("name", "商家 " + sellerId);
+            emptySeller.put("contactInfo", "");
+            emptySeller.put("location", "");
+            emptySeller.put("avatar", null);
+            emptySeller.put("pet_count", 0);
+            emptySeller.put("avg_rating", 0.0);
+            emptySeller.put("review_count", 0);
+            return emptySeller;
+        }
+        
+        return result.get(0);
+    }
+
     @GetMapping("/{sellerId}/evaluations")
-    public Map<String, Object> getBySeller(@PathVariable Integer sellerId) {
-        List<Evaluation> items = evaluationMapper.findBySellerId(sellerId.longValue());
-        Double avg = evaluationMapper.avgRatingBySellerId(sellerId.longValue());
+    public Map<String, Object> getBySeller(@PathVariable Long sellerId) {
+        List<Evaluation> items = evaluationMapper.findBySellerId(sellerId);
+        Double avg = evaluationMapper.avgRatingBySellerId(sellerId);
         Map<String, Object> r = new HashMap<>();
         r.put("average", avg == null ? 0.0 : avg);
         r.put("items", items);
@@ -57,7 +84,7 @@ public class SellerEvaluationController {
     }
 
     @PostMapping("/{sellerId}/evaluations")
-    public Map<String, Object> postEvaluation(@PathVariable Integer sellerId, @RequestBody Evaluation ev) {
+    public Map<String, Object> postEvaluation(@PathVariable Long sellerId, @RequestBody Evaluation ev) {
         // Basic validation
         if (ev == null) return Collections.singletonMap("error", "invalid payload");
         // Use sellerId to validate if needed, or just ignore it if petId is sufficient

@@ -7,21 +7,44 @@
     <result column="seller_id" property="sellerId"/>
     <result column="is_unread" property="isUnread"/>
     <result column="last_updated" property="lastUpdated"/>
+    <result column="seller_name" property="sellerName"/>
+    <result column="seller_avatar" property="sellerAvatar"/>
+  </resultMap>
+
+  <resultMap id="MessageResult" type="org.example.animaladopt.pojo.ConversationMessage">
+    <id column="id" property="id"/>
+    <result column="conversation_id" property="conversationId"/>
+    <result column="sender_type" property="senderType"/>
+    <result column="sender_id" property="senderId"/>
+    <result column="message_content" property="messageContent"/>
+    <result column="sent_at" property="sentAt"/>
+    <result column="is_read" property="isRead"/>
+    <result column="senderName" property="senderName"/>
+    <result column="senderAvatar" property="senderAvatar"/>
   </resultMap>
 
   <select id="findByUserId" resultMap="ConvResult" parameterType="long">
-    SELECT c.*, s.name as seller_name 
+    SELECT c.*, s.name as seller_name, si.url as seller_avatar
     FROM conversation c 
     LEFT JOIN seller s ON c.seller_id = s.id 
+    LEFT JOIN seller_image si ON s.id = si.seller_id
     WHERE c.user_id = #{userId} ORDER BY c.last_updated DESC
   </select>
 
   <select id="findById" resultMap="ConvResult" parameterType="long">
-    SELECT * FROM conversation WHERE id = #{id}
+    SELECT c.*, s.name as seller_name, si.url as seller_avatar
+    FROM conversation c 
+    LEFT JOIN seller s ON c.seller_id = s.id 
+    LEFT JOIN seller_image si ON s.id = si.seller_id
+    WHERE c.id = #{id}
   </select>
 
   <select id="findByUserIdAndSellerId" resultMap="ConvResult">
-    SELECT * FROM conversation WHERE user_id = #{userId} AND seller_id = #{sellerId} LIMIT 1
+    SELECT c.*, s.name as seller_name, si.url as seller_avatar
+    FROM conversation c 
+    LEFT JOIN seller s ON c.seller_id = s.id 
+    LEFT JOIN seller_image si ON s.id = si.seller_id
+    WHERE c.user_id = #{userId} AND c.seller_id = #{sellerId} LIMIT 1
   </select>
 
   <insert id="insertConversation" parameterType="org.example.animaladopt.pojo.Conversation" useGeneratedKeys="true" keyProperty="id">
@@ -33,10 +56,23 @@
     VALUES (#{conversationId}, #{senderType}, #{senderId}, #{messageContent}, #{isRead})
   </insert>
 
-  <select id="findMessagesByConversationId" resultType="org.example.animaladopt.pojo.ConversationMessage" parameterType="long">
-    SELECT id, conversation_id as conversationId, sender_type as senderType, sender_id as senderId, 
-           message_content as messageContent, sent_at as sentAt, is_read as isRead 
-    FROM conversation_message WHERE conversation_id = #{conversationId} ORDER BY sent_at ASC
+  <select id="findMessagesByConversationId" resultMap="MessageResult" parameterType="long">
+    SELECT cm.id, cm.conversation_id, cm.sender_type, cm.sender_id, 
+           cm.message_content, cm.sent_at, cm.is_read,
+           CASE
+             WHEN cm.sender_type = 'USER' THEN ua.username
+             WHEN cm.sender_type = 'SELLER' THEN s.name
+             ELSE '未知用户'
+           END as senderName,
+           CASE
+             WHEN cm.sender_type = 'SELLER' THEN si.url
+             ELSE NULL
+           END as senderAvatar
+    FROM conversation_message cm
+    LEFT JOIN user_account ua ON (cm.sender_type = 'USER' AND cm.sender_id = ua.id)
+    LEFT JOIN seller s ON (cm.sender_type = 'SELLER' AND cm.sender_id = s.id)
+    LEFT JOIN seller_image si ON (cm.sender_type = 'SELLER' AND cm.sender_id = si.seller_id)
+    WHERE cm.conversation_id = #{conversationId} ORDER BY cm.sent_at ASC
   </select>
 
   <update id="markAsRead" parameterType="long">
@@ -46,5 +82,18 @@
   <update id="updateLastUpdated" parameterType="long">
     UPDATE conversation SET last_updated = NOW() WHERE id = #{conversationId}
   </update>
+  
+  <!-- 新增方法：根据ID获取用户名和商家名 -->
+  <select id="getUserNameById" resultType="String" parameterType="long">
+    SELECT username FROM user_account WHERE id = #{userId}
+  </select>
+  
+  <select id="getSellerNameById" resultType="String" parameterType="long">
+    SELECT name FROM seller WHERE id = #{sellerId}
+  </select>
+  
+  <!-- 新增方法：根据ID获取商家头像 -->
+  <select id="getSellerAvatarById" resultType="String" parameterType="long">
+    SELECT si.url FROM seller_image si WHERE si.seller_id = #{sellerId} LIMIT 1
+  </select>
 </mapper>
-

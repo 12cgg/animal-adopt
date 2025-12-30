@@ -8,4 +8,3 @@ export async function list(q) {
 }
 
 export default { list }
-

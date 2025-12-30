@@ -3,7 +3,7 @@
     <div class="header">
       <h2>个人中心</h2>
     </div>
-    
+
     <div class="content">
       <!-- 个人信息卡片 -->
       <div class="card">
@@ -39,15 +39,15 @@
             <el-button size="small" @click="showEditExperience = true">修改</el-button>
           </div>
         </div>
-        
+
         <el-button type="primary" @click="showEditPassword = true">修改密码</el-button>
       </div>
-      
+
       <!-- 实名认证 -->
       <div class="card">
         <h3>实名认证</h3>
         <div class="auth-info">
-          <p>认证状态: 
+          <p>认证状态:
             <span :class="['status', { 'status-verified': userInfo.verified, 'status-unverified': !userInfo.verified }]">
               {{ userInfo.verified ? '已认证' : '未认证' }}
             </span>
@@ -57,7 +57,7 @@
           <el-button v-else type="primary" @click="showAuthForm = true">重新认证</el-button>
         </div>
       </div>
-      
+
       <!-- 领养申请记录 -->
       <div class="card">
         <h3>领养申请记录</h3>
@@ -71,15 +71,15 @@
           </el-radio-group>
         </div>
         <div class="requests-list">
-          <div 
-            v-for="request in adoptionRequests" 
-            :key="request.id" 
+          <div
+            v-for="request in adoptionRequests"
+            :key="request.id"
             class="request-item"
           >
             <div class="request-header">
               <span class="pet-name">{{ request.petName }}</span>
-              <el-tag 
-                :type="getStatusType(request.status)" 
+              <el-tag
+                :type="getStatusType(request.status)"
                 size="small"
               >
                 {{ getStatusText(request.status) }}
@@ -91,36 +91,36 @@
               <p v-if="request.rejectionReason && request.status === 'REJECTED'">驳回原因: {{ request.rejectionReason }}</p>
             </div>
             <div class="request-actions">
-              <el-button 
-                size="small" 
+              <el-button
+                size="small"
                 @click="viewRequestDetail(request)"
               >
                 查看详情
               </el-button>
-              <el-button 
-                v-if="request.status === 'PENDING'" 
-                size="small" 
-                type="danger" 
+              <el-button
+                v-if="request.status === 'PENDING'"
+                size="small"
+                type="danger"
                 @click="cancelRequest(request.id)"
               >
                 取消申请
               </el-button>
             </div>
           </div>
-          
+
           <div v-if="adoptionRequests.length === 0" class="empty-state">
             <p>暂无领养申请记录</p>
           </div>
         </div>
       </div>
-      
+
       <!-- 已领养宠物 -->
       <div class="card">
         <h3>已领养宠物</h3>
         <div class="adopted-pets">
-          <div 
-            v-for="pet in adoptedPets" 
-            :key="pet.id" 
+          <div
+            v-for="pet in adoptedPets"
+            :key="pet.id"
             class="pet-item"
           >
             <div class="pet-header">
@@ -132,14 +132,14 @@
               <p>领养时间: {{ formatDate(pet.adoptionDate) }}</p>
             </div>
           </div>
-          
+
           <div v-if="adoptedPets.length === 0" class="empty-state">
             <p>暂无已领养宠物</p>
           </div>
         </div>
       </div>
     </div>
-    
+
     <!-- 修改邮箱对话框 -->
     <el-dialog v-model="showEditEmail" title="修改邮箱" width="400px">
       <el-form :model="editForm" label-width="80px">
@@ -152,7 +152,7 @@
         <el-button type="primary" @click="updateUserInfo('email')">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 修改电话对话框 -->
     <el-dialog v-model="showEditPhone" title="修改电话" width="400px">
       <el-form :model="editForm" label-width="80px">
@@ -165,14 +165,14 @@
         <el-button type="primary" @click="updateUserInfo('phone')">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 修改地址对话框 -->
     <el-dialog v-model="showEditAddress" title="修改地址" width="500px">
       <el-form :model="editForm" label-width="80px">
         <el-form-item label="地址">
-          <el-input 
-            v-model="editForm.address" 
-            type="textarea" 
+          <el-input
+            v-model="editForm.address"
+            type="textarea"
             :rows="3"
             placeholder="请输入地址"
           ></el-input>
@@ -183,7 +183,7 @@
         <el-button type="primary" @click="updateUserInfo('address')">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 修改职业对话框 -->
     <el-dialog v-model="showEditOccupation" title="修改职业" width="400px">
       <el-form :model="editForm" label-width="80px">
@@ -196,14 +196,14 @@
         <el-button type="primary" @click="updateUserInfo('occupation')">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 修改养宠经验对话框 -->
     <el-dialog v-model="showEditExperience" title="修改养宠经验" width="500px">
       <el-form :model="editForm" label-width="80px">
         <el-form-item label="养宠经验">
-          <el-input 
-            v-model="editForm.experience" 
-            type="textarea" 
+          <el-input
+            v-model="editForm.experience"
+            type="textarea"
             :rows="4"
             placeholder="请输入养宠经验"
           ></el-input>
@@ -214,7 +214,7 @@
         <el-button type="primary" @click="updateUserInfo('experience')">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 修改密码对话框 -->
     <el-dialog v-model="showEditPassword" title="修改密码" width="400px">
       <el-form :model="passwordForm" :rules="passwordRules" ref="passwordFormRef" label-width="100px">
@@ -233,7 +233,7 @@
         <el-button type="primary" @click="updatePassword">确定</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 实名认证对话框 -->
     <el-dialog v-model="showAuthForm" title="实名认证" width="500px">
       <el-form :model="authForm" :rules="authRules" ref="authFormRef" label-width="100px">
@@ -321,15 +321,15 @@ const passwordRules = {
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
-    { 
+    {
       validator: (rule, value, callback) => {
         if (value !== passwordForm.value.newPassword) {
           callback(new Error('两次输入的密码不一致'))
         } else {
           callback()
         }
-      }, 
-      trigger: 'blur' 
+      },
+      trigger: 'blur'
     }
   ]
 }
@@ -340,10 +340,10 @@ const authRules = {
   ],
   idCard: [
     { required: true, message: '请输入身份证号', trigger: 'blur' },
-    { 
+    {
       pattern: /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/,
-      message: '请输入正确的身份证号', 
-      trigger: 'blur' 
+      message: '请输入正确的身份证号',
+      trigger: 'blur'
     }
   ]
 }
@@ -372,6 +372,7 @@ const loadUserInfo = async () => {
 // 获取领养申请记录
 const loadAdoptionRequests = async () => {
   try {
+    console.log('加载领养申请记录，状态筛选:', statusFilter.value)
     const params = {}
     if (statusFilter.value) {
       params.status = statusFilter.value
@@ -379,13 +380,17 @@ const loadAdoptionRequests = async () => {
     // 获取当前用户ID
     const userResponse = await axios.get('/auth/user')
     const userId = userResponse.data.id
-    
-    const response = await axios.get(`/api/adoption-requests/user/${userId}`, { params })
+
+    console.log('请求参数:', { userId, params })
+    // 修正API路径以匹配后端定义的路径
+    const response = await axios.get(`/api/users/${userId}/adoption-requests`, { params })
+    console.log('API响应数据:', response.data)
     adoptionRequests.value = response.data.map(req => ({
       ...req,
       petName: req.pet?.name || `宠物 #${req.petId}`,
       requestNumber: req.requestNumber || `REQ-${req.id}`
     }))
+    console.log('处理后数据:', adoptionRequests.value)
   } catch (error) {
     console.error('获取领养申请记录失败:', error)
     ElMessage.error('获取领养申请记录失败')
@@ -398,7 +403,7 @@ const loadAdoptedPets = async () => {
     // 获取当前用户ID
     const userResponse = await axios.get('/auth/user')
     const userId = userResponse.data.id
-    
+
     const response = await axios.get('/api/adopted-pets/user', { params: { userId } })
     adoptedPets.value = response.data
   } catch (error) {
@@ -414,10 +419,10 @@ const updateUserInfo = async (field) => {
     const updateData = { [field]: editForm.value[field] }
     await axios.put(`/api/users/${userInfo.value.id}`, updateData)
     ElMessage.success('信息更新成功')
-    
+
     // 更新本地用户信息
     userInfo.value[field] = editForm.value[field]
-    
+
     // 关闭对话框
     switch(field) {
       case 'email':
@@ -436,7 +441,7 @@ const updateUserInfo = async (field) => {
         showEditExperience.value = false
         break
     }
-    
+
     // 重置表单
     editForm.value[field] = ''
   } catch (error) {
@@ -490,7 +495,7 @@ const cancelRequest = async (requestId) => {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    
+
     await axios.put(`/api/adoption-requests/${requestId}/cancel`)
     ElMessage.success('申请已取消')
     // 重新加载申请记录
@@ -714,16 +719,16 @@ onMounted(async () => {
   .personal-center {
     padding: 12px;
   }
-  
+
   .info-item {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .info-item label {
     margin-bottom: 4px;
   }
-  
+
   .request-header {
     flex-direction: column;
     align-items: flex-start;
