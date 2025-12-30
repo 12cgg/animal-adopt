@@ -1,6 +1,8 @@
 package org.example.animaladopt.controller;
 
 // ...existing code...
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import org.example.animaladopt.mapper.UserMapper;
 import org.example.animaladopt.pojo.User;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/auth")
@@ -16,6 +19,12 @@ public class AuthController {
 
     @Autowired(required = false)
     private UserMapper userMapper;
+    
+    // 用于存储token到用户ID的映射（实际应用中应使用Redis等）
+    private static final Map<String, Long> tokenToUserIdMap = new ConcurrentHashMap<>();
+    
+    // 用于存储token到用户对象的映射（临时存储登录时的用户信息）
+    private static final Map<String, User> tokenToUserMap = new ConcurrentHashMap<>();
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
@@ -51,6 +60,12 @@ public class AuthController {
             user.setPassword(null);
         }
         String token = UUID.randomUUID().toString();
+        // 将token与用户ID关联
+        if (user.getId() != null) {
+            tokenToUserIdMap.put(token, user.getId());
+        }
+        // 同时将token与用户对象关联（用于处理虚拟用户）
+        tokenToUserMap.put(token, user);
         return ResponseEntity.ok(Map.of("token", token, "user", user));
     }
 
@@ -86,37 +101,16 @@ public class AuthController {
     }
 
     @GetMapping("/user")
-    public ResponseEntity<?> getUser(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        if (authorization == null || authorization.isBlank()) {
+    public ResponseEntity<?> getUser(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                     HttpServletRequest request) {
+        // attempt to extract token from multiple sources
+        String token = extractToken(authorization, request);
+        if (token == null || token.isBlank()) {
             return ResponseEntity.status(401).body(Map.of("message", "缺少授权信息"));
         }
-        
+
         try {
-            // 从authorization header中提取token（格式为 "Bearer <token>"）
-            String token = null;
-            if (authorization.startsWith("Bearer ")) {
-                token = authorization.substring(7);
-            } else {
-                token = authorization;
-            }
-            
-            // 在实际应用中，这里应该验证JWT token并从中提取用户ID
-            // 但现在我们使用一个简单的逻辑，基于token查找已登录的用户
-            // 为了简化，我们假设token是用户ID
-            
-            // 检查token是否存在于session或缓存中（这里简化处理）
-            // 实际应用中需要一个token管理机制
-            User user = null;
-            
-            // 这里使用一个简化的逻辑来模拟用户验证
-            // 实际上，应该有一个token到用户ID的映射
-            // 为了演示，我们使用一个固定的逻辑
-            if (token != null && !token.isEmpty()) {
-                // 模拟从token中获取用户ID的逻辑
-                // 在实际应用中，这里应该解码JWT token并获取用户ID
-                user = userMapper.findByUsername("admin"); // 简化处理
-            }
-            
+            User user = getCurrentUserByToken(token);
             if (user != null) {
                 user.setPassword(null); // 不返回密码
                 return ResponseEntity.ok(user);
@@ -128,14 +122,16 @@ public class AuthController {
             return ResponseEntity.status(500).body(Map.of("message", "获取用户信息失败", "error", e.getMessage()));
         }
     }
-    
+
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@RequestHeader(value = "Authorization", required = false) String authorization,
-                                          @RequestBody Map<String, String> passwordData) {
-        if (authorization == null || authorization.isBlank()) {
+                                            @RequestBody Map<String, String> passwordData,
+                                            HttpServletRequest request) {
+        String token = extractToken(authorization, request);
+        if (token == null || token.isBlank()) {
             return ResponseEntity.status(401).body(Map.of("message", "缺少授权信息"));
         }
-        
+
         String currentPassword = passwordData.get("currentPassword");
         String newPassword = passwordData.get("newPassword");
         String confirmPassword = passwordData.get("confirmPassword");
@@ -153,22 +149,13 @@ public class AuthController {
         }
         
         try {
-            // 从authorization header中提取token
-            String token = null;
-            if (authorization.startsWith("Bearer ")) {
-                token = authorization.substring(7);
-            } else {
-                token = authorization;
-            }
-            
-            // 获取当前用户（简化处理）
-            User user = userMapper.findByUsername("admin");
+            User user = getCurrentUserByToken(token);
             if (user == null) {
-                return ResponseEntity.status(404).body(Map.of("message", "用户不存在"));
+                return ResponseEntity.status(401).body(Map.of("message", "用户未认证或认证已过期"));
             }
             
             // 验证当前密码
-            if (!user.getPassword().equals(currentPassword)) {
+            if (user.getPassword() != null && !user.getPassword().equals(currentPassword)) {
                 return ResponseEntity.status(400).body(Map.of("message", "当前密码错误"));
             }
             
@@ -185,14 +172,16 @@ public class AuthController {
             return ResponseEntity.status(500).body(Map.of("message", "密码修改失败", "error", e.getMessage()));
         }
     }
-    
+
     @PostMapping("/user-verification")
     public ResponseEntity<?> submitVerification(@RequestHeader(value = "Authorization", required = false) String authorization,
-                                          @RequestBody Map<String, String> verificationData) {
-        if (authorization == null || authorization.isBlank()) {
+                                              @RequestBody Map<String, String> verificationData,
+                                              HttpServletRequest request) {
+        String token = extractToken(authorization, request);
+        if (token == null || token.isBlank()) {
             return ResponseEntity.status(401).body(Map.of("message", "缺少授权信息"));
         }
-        
+
         String realName = verificationData.get("realName");
         String idCard = verificationData.get("idCard");
         
@@ -206,18 +195,9 @@ public class AuthController {
         }
         
         try {
-            // 从authorization header中提取token
-            String token = null;
-            if (authorization.startsWith("Bearer ")) {
-                token = authorization.substring(7);
-            } else {
-                token = authorization;
-            }
-            
-            // 获取当前用户（简化处理）
-            User user = userMapper.findByUsername("admin");
+            User user = getCurrentUserByToken(token);
             if (user == null) {
-                return ResponseEntity.status(404).body(Map.of("message", "用户不存在"));
+                return ResponseEntity.status(401).body(Map.of("message", "用户未认证或认证已过期"));
             }
             
             // 这里应该实现实名认证逻辑，比如保存认证信息到数据库
@@ -229,9 +209,109 @@ public class AuthController {
             return ResponseEntity.status(500).body(Map.of("message", "提交认证失败", "error", e.getMessage()));
         }
     }
-    
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                    HttpServletRequest request) {
+        String token = extractToken(authorization, request);
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.status(401).body(Map.of("message", "缺少授权信息"));
+        }
+        
+        try {
+            // 从token映射中移除该token
+            tokenToUserIdMap.remove(token);
+            tokenToUserMap.remove(token);
+            
+            return ResponseEntity.ok(Map.of("message", "登出成功"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "登出失败", "error", e.getMessage()));
+        }
+    }
+
+    // helper: try multiple ways to get token
+    private String extractToken(String authorizationHeader, HttpServletRequest request) {
+        // 1. Authorization header (Bearer ...)
+        if (authorizationHeader != null && !authorizationHeader.isBlank()) {
+            if (authorizationHeader.startsWith("Bearer ")) return authorizationHeader.substring(7).trim();
+            return authorizationHeader.trim();
+        }
+        // 2. X-Auth-Token header
+        String xToken = request.getHeader("X-Auth-Token");
+        if (xToken != null && !xToken.isBlank()) return xToken.trim();
+        // 3. token query param
+        String qp = request.getParameter("token");
+        if (qp != null && !qp.isBlank()) return qp.trim();
+        // 4. cookie named auth_token
+        if (request.getCookies() != null) {
+            for (Cookie c : request.getCookies()) {
+                if ("auth_token".equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+                    return c.getValue().trim();
+                }
+            }
+        }
+        return null;
+    }
+
     // 简单验证身份证号格式
     private boolean isValidIdCard(String idCard) {
         return idCard.matches("(^\\d{15}$)|(^\\d{18}$)|(^\\d{17}([0-9]|X|x)$)");
+    }
+    
+    // 根据token获取当前用户信息
+    private User getCurrentUserByToken(String token) {
+        if (token == null || token.isBlank()) return null;
+
+        // 首先尝试从token到用户对象的映射中获取用户
+        User user = tokenToUserMap.get(token);
+        if (user != null) {
+            // 如果找到用户对象，返回其副本（避免返回原始对象）
+            User userCopy = new User();
+            userCopy.setId(user.getId());
+            userCopy.setUsername(user.getUsername());
+            userCopy.setEmail(user.getEmail());
+            userCopy.setPhone(user.getPhone());
+            userCopy.setAddress(user.getAddress());
+            userCopy.setOccupation(user.getOccupation());
+            userCopy.setExperience(user.getExperience());
+            userCopy.setProfilePic(user.getProfilePic());
+            userCopy.setCreatedAt(user.getCreatedAt());
+            userCopy.setPassword(null); // 不返回密码
+            return userCopy;
+        }
+
+        // 如果在tokenToUserMap中没找到，尝试从token到ID的映射中获取用户ID
+        Long userId = tokenToUserIdMap.get(token);
+        if (userId != null) {
+            try {
+                // 根据用户ID查询用户信息
+                user = userMapper.findById(userId);
+                if (user != null) {
+                    user.setPassword(null); // 不返回密码
+                    return user;
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // 额外容错：如果token本身是一个纯数字字符串，尝试将其当作用户ID来查询（便于开发环境或重启后客户端仍然保存的简单token）
+        try {
+            if (token.matches("^\\d+$")) {
+                Long parsedId = Long.parseLong(token);
+                user = userMapper.findById(parsedId);
+                if (user != null) {
+                    user.setPassword(null);
+                    return user;
+                }
+            }
+        } catch (Exception e) {
+            // ignore and fall through
+            e.printStackTrace();
+        }
+
+        // 如果找不到用户或出现异常，返回null
+        return null;
     }
 }

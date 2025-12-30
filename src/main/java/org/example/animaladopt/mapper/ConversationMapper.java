@@ -3,6 +3,7 @@ package org.example.animaladopt.mapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.example.animaladopt.pojo.Conversation;
 import org.example.animaladopt.pojo.ConversationMessage;
+import org.example.animaladopt.pojo.User;
 
 import java.util.List;
 
@@ -21,4 +22,5 @@ public interface ConversationMapper {
     String getUserNameById(Long userId);
     String getSellerNameById(Long sellerId);
     String getSellerAvatarById(Long sellerId);
+    User getUserById(Long userId);
 }

@@ -58,7 +58,15 @@ const displayName = computed(() => {
   return user.value.username || user.value.name || user.value.email || '匿名'
 })
 
-function logout() {
+async function logout() {
+  try {
+    // 调用后端登出API清理服务器端状态
+    await axios.post('/auth/logout')
+  } catch (error) {
+    console.error('登出API调用失败:', error)
+    // 即使API调用失败，也要清理本地状态
+  }
+  
   // 清除存储的 token / user
   try {
     localStorage.removeItem('auth_token')
@@ -82,6 +90,40 @@ function logout() {
   router.replace({ path: '/', query: {} })
 }
 
+// 获取当前用户头像
+const getUserAvatar = () => {
+  try {
+    // 尝试从localStorage获取用户信息
+    let userStr = localStorage.getItem('auth_user')
+    if (!userStr) {
+      // 尝试从sessionStorage获取用户信息
+      userStr = sessionStorage.getItem('auth_user')
+    }
+    
+    if (userStr) {
+      const user = JSON.parse(userStr)
+      // 如果用户有头像，返回头像URL，否则返回默认头像
+      let avatarUrl = user?.profilePic || '/default-avatar.png'
+      
+      // 如果是默认头像，直接返回
+      if (avatarUrl === '/default-avatar.png') {
+        return avatarUrl
+      }
+      
+      // 如果不是默认头像，添加时间戳防止缓存
+      const timestamp = new Date().getTime()
+      // 如果URL中已经包含查询参数，使用&连接，否则使用?
+      const separator = avatarUrl.includes('?') ? '&' : '?'
+      return `${avatarUrl}${separator}t=${timestamp}`
+    }
+  } catch (e) {
+    console.error('获取用户头像失败:', e)
+  }
+  
+  // 如果获取失败，返回默认头像
+  return '/default-avatar.png'
+}
+
 </script>
 
 <template>
@@ -103,7 +145,10 @@ function logout() {
       </div>
     </div>
     <div class="user-info">
-      <p>当前用户：{{ displayName }}</p>
+      <div class="user-avatar-info">
+        <img :src="getUserAvatar()" alt="用户头像" class="sidebar-avatar" />
+        <p>当前用户：{{ displayName }}</p>
+      </div>
     </div>
     <div class="actions">
       <el-button type="primary" @click="logout">退出登录</el-button>
@@ -213,6 +258,20 @@ function logout() {
 .user-info p {
   margin: 0;
   font-weight: 500;
+}
+
+.user-avatar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e0e0e0;
 }
 
 .actions {

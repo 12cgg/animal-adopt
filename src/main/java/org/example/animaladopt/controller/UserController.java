@@ -97,4 +97,59 @@ public class UserController {
             return ResponseEntity.status(500).body(Map.of("message", "获取领养申请记录失败", "error", e.getMessage()));
         }
     }
+    
+    /**
+     * 上传用户头像
+     */
+    @PostMapping(value = "/{id}/avatar", consumes = {"multipart/form-data"})
+    public ResponseEntity<?> uploadAvatar(@PathVariable Long id, @RequestParam("avatar") org.springframework.web.multipart.MultipartFile avatarFile) {
+        try {
+            // 检查文件是否为空
+            if (avatarFile.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "文件不能为空"));
+            }
+            
+            // 检查文件类型
+            String contentType = avatarFile.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                return ResponseEntity.badRequest().body(Map.of("message", "请选择图片文件"));
+            }
+            
+            // 检查文件大小
+            if (avatarFile.getSize() > 100 * 1024 * 1024) { // 100MB
+                return ResponseEntity.badRequest().body(Map.of("message", "图片大小不能超过100MB"));
+            }
+            
+            // 生成唯一文件名
+            String originalFilename = avatarFile.getOriginalFilename();
+            String extension = "";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
+            String filename = "avatar-" + id + "-" + System.currentTimeMillis() + extension;
+            
+            // 保存到uploads/avatars目录
+            java.nio.file.Path uploadDir = java.nio.file.Paths.get("uploads", "avatars").toAbsolutePath();
+            if (!java.nio.file.Files.exists(uploadDir)) {
+                java.nio.file.Files.createDirectories(uploadDir);
+            }
+            java.nio.file.Path targetPath = uploadDir.resolve(filename);
+            java.nio.file.Files.copy(avatarFile.getInputStream(), targetPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            
+            // 更新用户头像路径
+            String avatarUrl = "/uploads/avatars/" + filename;
+            User user = userMapper.findById(id);
+            if (user == null) {
+                return ResponseEntity.status(404).body(Map.of("message", "用户不存在"));
+            }
+            user.setProfilePic(avatarUrl);
+            userMapper.update(user);
+            
+            return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "上传头像失败", "error", e.getMessage()));
+        }
+    }
 }

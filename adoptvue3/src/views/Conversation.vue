@@ -77,6 +77,9 @@
                       <div class="message-time">{{ getMessageTime(msg) }}</div>
                     </div>
                   </div>
+                  <div class="message-avatar">
+                    <img :src="getUserAvatar()" alt="" />
+                  </div>
                 </div>
               </div>
 
@@ -391,6 +394,41 @@ onMounted(async () => {
     console.log('没有找到任何对话')
   }
 })
+
+// 获取当前用户头像
+const getUserAvatar = () => {
+  try {
+    // 尝试从localStorage获取用户信息
+    let userStr = localStorage.getItem('auth_user')
+    if (!userStr) {
+      // 尝试从sessionStorage获取用户信息
+      userStr = sessionStorage.getItem('auth_user')
+    }
+    
+    if (userStr) {
+      const user = JSON.parse(userStr)
+      // 如果用户有头像，返回头像URL，否则返回默认头像
+      let avatarUrl = user?.profilePic || '/default-avatar.png'
+      
+      // 如果是默认头像，直接返回
+      if (avatarUrl === '/default-avatar.png') {
+        return avatarUrl
+      }
+      
+      // 如果不是默认头像，添加时间戳防止缓存
+      const timestamp = new Date().getTime()
+      // 如果URL中已经包含查询参数，使用&连接，否则使用?
+      const separator = avatarUrl.includes('?') ? '&' : '?'
+      return `${avatarUrl}${separator}t=${timestamp}`
+    }
+  } catch (e) {
+    console.error('获取用户头像失败:', e)
+  }
+  
+  // 如果获取失败，返回默认头像
+  return '/default-avatar.png'
+}
+
 </script>
 
 <style scoped>

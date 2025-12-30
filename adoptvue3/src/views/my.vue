@@ -1,13 +1,22 @@
 <template>
   <div class="personal-center">
-    <div class="header">
-      <h2>个人中心</h2>
-    </div>
+<!--    <div class="header">-->
+<!--      <h2>个人中心</h2>-->
+<!--    </div>-->
 
     <div class="content">
       <!-- 个人信息卡片 -->
       <div class="card">
         <h3>个人信息</h3>
+        <div class="user-avatar-section">
+          <div class="avatar-wrapper">
+            <img :src="getUserAvatar()" alt="用户头像" class="avatar" />
+            <div class="avatar-upload">
+              <input type="file" id="avatar-upload" @change="uploadAvatar" accept="image/*" style="display: none;" />
+              <el-button size="small" @click="triggerAvatarUpload">上传头像</el-button>
+            </div>
+          </div>
+        </div>
         <div class="user-info">
           <div class="info-item">
             <label>用户名:</label>
@@ -257,6 +266,28 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
+// helper: read stored token and user
+const getStoredToken = () => {
+  return localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || null
+}
+const getStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('auth_user') || sessionStorage.getItem('auth_user')
+    if (raw) return JSON.parse(raw)
+  } catch (e) {
+    console.warn('解析存储的用户信息失败', e)
+  }
+  return null
+}
+
+// ensure axios has Authorization header if token stored
+const ensureAuthHeader = () => {
+  const token = getStoredToken()
+  if (token && !axios.defaults.headers.common['Authorization']) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+  }
+}
+
 // 用户信息
 const userInfo = ref({
   id: null,
@@ -350,22 +381,41 @@ const authRules = {
 
 // 获取用户信息
 const loadUserInfo = async () => {
+  // First try to load from localStorage to avoid 401 when server-side token mapping is lost
+  const local = getStoredUser()
+  if (local && local.id) {
+    userInfo.value = {
+      ...userInfo.value,
+      ...local,
+      verified: local.verified || false,
+      verifiedAt: local.verifiedAt || null
+    }
+    // set edit form userId
+    editForm.value.userId = local.id
+  }
+
+  ensureAuthHeader()
+
   try {
     const response = await axios.get('/auth/user')
     if (response.data && response.data.id) {
       userInfo.value = {
+        ...userInfo.value,
         ...response.data,
         verified: response.data.verified || false,
         verifiedAt: response.data.verifiedAt || null
       }
-      // 将用户ID保存到编辑表单中
-      editForm.value.userId = response.data.id;
+      editForm.value.userId = response.data.id
+      // persist fresh user info
+      try { localStorage.setItem('auth_user', JSON.stringify(response.data)) } catch (e) {}
     } else {
-      ElMessage.error('获取用户信息失败')
+      // if server didn't return full user, keep local copy
+      if (!local) ElMessage.error('获取用户信息失败')
     }
   } catch (error) {
     console.error('获取用户信息失败:', error)
-    ElMessage.error('获取用户信息失败')
+    // Only show message if we have no local data
+    if (!local) ElMessage.error('获取用户信息失败')
   }
 }
 
@@ -374,15 +424,26 @@ const loadAdoptionRequests = async () => {
   try {
     console.log('加载领养申请记录，状态筛选:', statusFilter.value)
     const params = {}
-    if (statusFilter.value) {
-      params.status = statusFilter.value
+    if (statusFilter.value) params.status = statusFilter.value
+
+    // Prefer local stored user to avoid repeated /auth/user calls
+    let userId = userInfo.value.id
+    if (!userId) {
+      ensureAuthHeader()
+      try {
+        const userResponse = await axios.get('/auth/user')
+        userId = userResponse.data.id
+      } catch (e) {
+        const local = getStoredUser()
+        userId = local?.id
+      }
     }
-    // 获取当前用户ID
-    const userResponse = await axios.get('/auth/user')
-    const userId = userResponse.data.id
+
+    if (!userId) {
+      throw new Error('无法获取当前用户ID，请先登录')
+    }
 
     console.log('请求参数:', { userId, params })
-    // 修正API路径以匹配后端定义的路径
     const response = await axios.get(`/api/users/${userId}/adoption-requests`, { params })
     console.log('API响应数据:', response.data)
     adoptionRequests.value = response.data.map(req => ({
@@ -400,15 +461,35 @@ const loadAdoptionRequests = async () => {
 // 获取已领养宠物
 const loadAdoptedPets = async () => {
   try {
-    // 获取当前用户ID
-    const userResponse = await axios.get('/auth/user')
-    const userId = userResponse.data.id
+    let userId = userInfo.value.id
+    if (!userId) {
+      ensureAuthHeader()
+      try {
+        const userResponse = await axios.get('/auth/user')
+        userId = userResponse.data.id
+      } catch (e) {
+        const local = getStoredUser()
+        userId = local?.id
+      }
+    }
 
-    const response = await axios.get('/api/adopted-pets/user', { params: { userId } })
-    adoptedPets.value = response.data
+    if (!userId) {
+      throw new Error('无法获取当前用户ID，请先登录')
+    }
+
+    // 通过查询状态为APPROVED的领养申请来获取已领养的宠物
+    const params = { status: 'APPROVED' }
+    const response = await axios.get(`/api/users/${userId}/adoption-requests`, { params })
+    
+    // 将approved的领养申请转换为已领养宠物格式
+    adoptedPets.value = response.data.map(req => ({
+      id: req.petId,
+      name: req.pet?.name || `宠物 #${req.petId}`,
+      breed: req.pet?.breed || '未知品种',
+      adoptionDate: req.updatedAt || req.submissionDate // 使用更新时间或提交时间作为领养时间
+    }))
   } catch (error) {
     console.error('获取已领养宠物失败:', error)
-    // 如果接口不存在或出错，暂时显示空数组
     adoptedPets.value = []
   }
 }
@@ -471,7 +552,8 @@ const updatePassword = async () => {
 // 提交实名认证
 const submitAuth = async () => {
   try {
-    await axios.post('/api/user-verification', authForm.value)
+    // NOTE: backend endpoint is /auth/user-verification
+    await axios.post('/auth/user-verification', authForm.value)
     ElMessage.success('认证提交成功，请等待审核')
     showAuthForm.value = false
     // 重置表单
@@ -557,6 +639,107 @@ const getStatusText = (status) => {
   }
 }
 
+// 获取当前用户头像
+const getUserAvatar = () => {
+  try {
+    // 尝试从localStorage获取用户信息
+    let userStr = localStorage.getItem('auth_user')
+    if (!userStr) {
+      // 尝试从sessionStorage获取用户信息
+      userStr = sessionStorage.getItem('auth_user')
+    }
+    
+    if (userStr) {
+      const user = JSON.parse(userStr)
+      // 如果用户有头像，返回头像URL，否则返回默认头像
+      let avatarUrl = user?.profilePic || '/default-avatar.png'
+      
+      // 如果是默认头像，直接返回
+      if (avatarUrl === '/default-avatar.png') {
+        return avatarUrl
+      }
+      
+      // 如果不是默认头像，添加时间戳防止缓存
+      const timestamp = new Date().getTime()
+      // 如果URL中已经包含查询参数，使用&连接，否则使用?
+      const separator = avatarUrl.includes('?') ? '&' : '?'
+      return `${avatarUrl}${separator}t=${timestamp}`
+    }
+  } catch (e) {
+    console.error('获取用户头像失败:', e)
+  }
+  
+  // 如果获取失败，返回默认头像
+  return '/default-avatar.png'
+}
+
+// 触发头像上传
+const triggerAvatarUpload = () => {
+  document.getElementById('avatar-upload').click()
+}
+
+// 上传头像
+const uploadAvatar = async (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+  
+  // 检查文件类型
+  if (!file.type.startsWith('image/')) {
+    ElMessage.error('请选择图片文件')
+    return
+  }
+  
+  // 检查文件大小 (限制为2MB)
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过2MB')
+    return
+  }
+  
+  try {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    
+    const response = await axios.post(`/api/users/${userInfo.value.id}/avatar`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    
+    if (response.data && response.data.avatarUrl) {
+      // 更新用户信息中的头像URL，添加时间戳防止缓存
+      const timestamp = new Date().getTime()
+      userInfo.value.profilePic = `${response.data.avatarUrl}?t=${timestamp}`
+      ElMessage.success('头像上传成功')
+      
+      // 更新本地存储的用户信息
+      try {
+        // 更新localStorage中的用户信息
+        const userStr = localStorage.getItem('auth_user')
+        if (userStr) {
+          const user = JSON.parse(userStr)
+          user.profilePic = `${response.data.avatarUrl}?t=${new Date().getTime()}`
+          localStorage.setItem('auth_user', JSON.stringify(user))
+        }
+        
+        // 更新sessionStorage中的用户信息
+        const sessionUserStr = sessionStorage.getItem('auth_user')
+        if (sessionUserStr) {
+          const user = JSON.parse(sessionUserStr)
+          user.profilePic = `${response.data.avatarUrl}?t=${new Date().getTime()}`
+          sessionStorage.setItem('auth_user', JSON.stringify(user))
+        }
+      } catch (e) {
+        console.error('更新本地用户信息失败:', e)
+      }
+    } else {
+      ElMessage.error('头像上传失败')
+    }
+  } catch (error) {
+    console.error('上传头像失败:', error)
+    ElMessage.error('头像上传失败')
+  }
+}
+
 // 页面初始化
 onMounted(async () => {
   await loadUserInfo()
@@ -608,6 +791,25 @@ onMounted(async () => {
 
 .user-info {
   margin-bottom: 20px;
+}
+
+.user-avatar-section {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.avatar-wrapper {
+  text-align: center;
+}
+
+.avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #e0e0e0;
+  margin-bottom: 10px;
 }
 
 .info-item {

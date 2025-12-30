@@ -65,6 +65,7 @@
              ELSE '未知用户'
            END as senderName,
            CASE
+             WHEN cm.sender_type = 'USER' THEN ua.profile_pic
              WHEN cm.sender_type = 'SELLER' THEN si.url
              ELSE NULL
            END as senderAvatar
@@ -95,5 +96,10 @@
   <!-- 新增方法：根据ID获取商家头像 -->
   <select id="getSellerAvatarById" resultType="String" parameterType="long">
     SELECT si.url FROM seller_image si WHERE si.seller_id = #{sellerId} LIMIT 1
+  </select>
+  
+  <!-- 新增方法：根据ID获取用户信息 -->
+  <select id="getUserById" resultMap="org.example.animaladopt.mapper.UserMapper.UserResult" parameterType="long">
+    SELECT * FROM user_account WHERE id = #{userId}
   </select>
 </mapper>

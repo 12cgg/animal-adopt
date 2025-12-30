@@ -4,6 +4,7 @@ import org.example.animaladopt.mapper.ConversationMapper;
 import org.example.animaladopt.pojo.Conversation;
 import org.example.animaladopt.pojo.ConversationMessage;
 import org.example.animaladopt.pojo.SenderType;
+import org.example.animaladopt.pojo.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -100,6 +101,12 @@ public class ConversationController {
                 if (msg.getSenderType() == SenderType.SELLER) {
                     String avatar = conversationMapper.getSellerAvatarById(msg.getSenderId());
                     msg.setSenderAvatar(avatar);
+                } else if (msg.getSenderType() == SenderType.USER) {
+                    // 获取用户头像
+                    User user = conversationMapper.getUserById(msg.getSenderId());
+                    if (user != null) {
+                        msg.setSenderAvatar(user.getProfilePic());
+                    }
                 }
             }
             
@@ -138,6 +145,12 @@ public class ConversationController {
             if (SenderType.valueOf(senderTypeStr) == SenderType.SELLER) {
                 String avatar = conversationMapper.getSellerAvatarById(senderId);
                 message.setSenderAvatar(avatar);
+            } else if (SenderType.valueOf(senderTypeStr) == SenderType.USER) {
+                // 获取用户头像
+                User user = conversationMapper.getUserById(senderId); // 需要添加此方法
+                if (user != null) {
+                    message.setSenderAvatar(user.getProfilePic());
+                }
             }
 
             return ResponseEntity.ok(message);
