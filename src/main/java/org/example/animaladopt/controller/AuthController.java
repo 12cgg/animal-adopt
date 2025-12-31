@@ -1,10 +1,10 @@
 package org.example.animaladopt.controller;
 
-// ...existing code...
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.example.animaladopt.mapper.UserMapper;
 import org.example.animaladopt.pojo.User;
+import org.example.animaladopt.service.TokenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,12 +19,13 @@ public class AuthController {
 
     @Autowired(required = false)
     private UserMapper userMapper;
-    
-    // 用于存储token到用户ID的映射（实际应用中应使用Redis等）
-    private static final Map<String, Long> tokenToUserIdMap = new ConcurrentHashMap<>();
-    
-    // 用于存储token到用户对象的映射（临时存储登录时的用户信息）
-    private static final Map<String, User> tokenToUserMap = new ConcurrentHashMap<>();
+    @Autowired(required = false)
+    private TokenService tokenService;
+
+    // NOTE: token mappings are now persisted in Redis via TokenService
+    // Keep an in-memory fallback for development when Redis is not available
+    private static final java.util.Map<String, Long> tokenToUserIdMap = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, User> tokenToUserMap = new java.util.concurrent.ConcurrentHashMap<>();
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
@@ -59,13 +60,13 @@ public class AuthController {
             }
             user.setPassword(null);
         }
-        String token = UUID.randomUUID().toString();
-        // 将token与用户ID关联
-        if (user.getId() != null) {
-            tokenToUserIdMap.put(token, user.getId());
+        String token;
+        if (tokenService != null) {
+            token = tokenService.createTokenForUser(user);
+        } else {
+            // fallback to in-memory token when Redis not available
+            token = UUID.randomUUID().toString();
         }
-        // 同时将token与用户对象关联（用于处理虚拟用户）
-        tokenToUserMap.put(token, user);
         return ResponseEntity.ok(Map.of("token", token, "user", user));
     }
 
@@ -110,7 +111,14 @@ public class AuthController {
         }
 
         try {
-            User user = getCurrentUserByToken(token);
+            User user = null;
+            if (tokenService != null) {
+                user = tokenService.getUserByToken(token);
+            }
+            // fallback to previous in-memory lookup
+            if (user == null) {
+                user = getCurrentUserByToken(token);
+            }
             if (user != null) {
                 user.setPassword(null); // 不返回密码
                 return ResponseEntity.ok(user);
@@ -219,15 +227,18 @@ public class AuthController {
         }
         
         try {
-            // 从token映射中移除该token
-            tokenToUserIdMap.remove(token);
-            tokenToUserMap.remove(token);
-            
-            return ResponseEntity.ok(Map.of("message", "登出成功"));
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("message", "登出失败", "error", e.getMessage()));
-        }
+            // 从Redis或内存映射中移除该token
+            if (tokenService != null) tokenService.deleteToken(token);
+            else {
+                tokenToUserIdMap.remove(token);
+                tokenToUserMap.remove(token);
+            }
+
+             return ResponseEntity.ok(Map.of("message", "登出成功"));
+         } catch (Exception e) {
+             e.printStackTrace();
+             return ResponseEntity.status(500).body(Map.of("message", "登出失败", "error", e.getMessage()));
+         }
     }
 
     // helper: try multiple ways to get token
@@ -264,54 +275,61 @@ public class AuthController {
         if (token == null || token.isBlank()) return null;
 
         // 首先尝试从token到用户对象的映射中获取用户
-        User user = tokenToUserMap.get(token);
-        if (user != null) {
-            // 如果找到用户对象，返回其副本（避免返回原始对象）
-            User userCopy = new User();
-            userCopy.setId(user.getId());
-            userCopy.setUsername(user.getUsername());
-            userCopy.setEmail(user.getEmail());
-            userCopy.setPhone(user.getPhone());
-            userCopy.setAddress(user.getAddress());
-            userCopy.setOccupation(user.getOccupation());
-            userCopy.setExperience(user.getExperience());
-            userCopy.setProfilePic(user.getProfilePic());
-            userCopy.setCreatedAt(user.getCreatedAt());
-            userCopy.setPassword(null); // 不返回密码
-            return userCopy;
-        }
-
-        // 如果在tokenToUserMap中没找到，尝试从token到ID的映射中获取用户ID
-        Long userId = tokenToUserIdMap.get(token);
-        if (userId != null) {
-            try {
-                // 根据用户ID查询用户信息
-                user = userMapper.findById(userId);
-                if (user != null) {
-                    user.setPassword(null); // 不返回密码
-                    return user;
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-        // 额外容错：如果token本身是一个纯数字字符串，尝试将其当作用户ID来查询（便于开发环境或重启后客户端仍然保存的简单token）
+        User user = null;
         try {
-            if (token.matches("^\\d+$")) {
-                Long parsedId = Long.parseLong(token);
-                user = userMapper.findById(parsedId);
-                if (user != null) {
-                    user.setPassword(null);
-                    return user;
-                }
-            }
-        } catch (Exception e) {
-            // ignore and fall through
-            e.printStackTrace();
-        }
+            // try in-memory map first (legacy)
+            user = tokenToUserMap.get(token);
+        } catch (Throwable ignore) {}
+         if (user != null) {
+             // 如果找到用户对象，返回其副本（避免返回原始对象）
+             User userCopy = new User();
+             userCopy.setId(user.getId());
+             userCopy.setUsername(user.getUsername());
+             userCopy.setEmail(user.getEmail());
+             userCopy.setPhone(user.getPhone());
+             userCopy.setAddress(user.getAddress());
+             userCopy.setOccupation(user.getOccupation());
+             userCopy.setExperience(user.getExperience());
+             userCopy.setProfilePic(user.getProfilePic());
+             userCopy.setCreatedAt(user.getCreatedAt());
+             userCopy.setPassword(null); // 不返回密码
+             return userCopy;
+         }
 
-        // 如果找不到用户或出现异常，返回null
-        return null;
-    }
-}
+         // 如果在tokenToUserMap中没找到，尝试从token到ID的映射中获取用户ID
+         Long userId = null;
+         try {
+             userId = tokenToUserIdMap.get(token);
+         } catch (Throwable ignore) {}
+         if (userId != null) {
+             try {
+                 // 根据用户ID查询用户信息
+                 user = userMapper.findById(userId);
+                 if (user != null) {
+                     user.setPassword(null); // 不返回密码
+                     return user;
+                 }
+             } catch (Exception e) {
+                 e.printStackTrace();
+             }
+         }
+
+         // 额外容错：如果token本身是一个纯数字字符串，尝试将其当作用户ID来查询（便于开发环境或重启后客户端仍然保存的简单token）
+         try {
+             if (token.matches("^\\d+$")) {
+                 Long parsedId = Long.parseLong(token);
+                 user = userMapper.findById(parsedId);
+                 if (user != null) {
+                     user.setPassword(null);
+                     return user;
+                 }
+             }
+         } catch (Exception e) {
+             // ignore and fall through
+             e.printStackTrace();
+         }
+
+         // 如果找不到用户或出现异常，返回null
+         return null;
+     }
+ }
