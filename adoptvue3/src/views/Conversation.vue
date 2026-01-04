@@ -54,7 +54,7 @@
                   class="message-wrapper"
                   :class="{ 'message-mine': isMessageMine(msg) }"
               >
-                <!-- 商家消息（左侧，白色背景） -->
+                <!-- 商家消息-->
                 <div v-if="!isMessageMine(msg)" class="message-item message-left">
                   <div class="message-avatar">
                     <img :src="msg.senderAvatar || currentConv?.sellerAvatar || 'https://via.placeholder.com/32'" alt="" />
@@ -68,7 +68,7 @@
                   </div>
                 </div>
 
-                <!-- admin消息（右侧，绿色背景） -->
+                <!-- admin消息 -->
                 <div v-else class="message-item message-right">
                   <div class="message-content-wrapper">
                     <div class="message-sender admin-sender">{{ getSenderName(msg) }}</div>

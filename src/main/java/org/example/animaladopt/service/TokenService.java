@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 
 @Service
 public class TokenService {
@@ -19,6 +20,8 @@ public class TokenService {
     private final UserMapper userMapper;
     private final ObjectMapper objectMapper;
     private final long ttlSeconds;
+    private static final Logger logger = Logger.getLogger(TokenService.class.getName());
+    private volatile Boolean redisAvailable = null; // Redis 可用性缓存
 
     @Autowired
     public TokenService(StringRedisTemplate redis, UserMapper userMapper, ObjectMapper objectMapper,
@@ -29,40 +32,63 @@ public class TokenService {
         this.ttlSeconds = ttlSeconds;
     }
 
+    private boolean isRedisAvailable() {
+        if (redisAvailable == null) {
+            try {
+                redis.getConnectionFactory().getConnection().ping();
+                redisAvailable = true;
+                logger.info("Redis connection successful");
+            } catch (Exception e) {
+                redisAvailable = false;
+                logger.warning("Redis connection failed: " + e.getMessage());
+            }
+        }
+        return redisAvailable;
+    }
+
+    private void resetRedisAvailability() {
+        redisAvailable = null;
+    }
+
     public String createTokenForUser(User user) {
         String token = UUID.randomUUID().toString();
         try {
-            if (user != null && user.getId() != null) {
+            if (isRedisAvailable() && user != null && user.getId() != null) {
                 String key = keyUid(token);
                 redis.opsForValue().set(key, String.valueOf(user.getId()), ttlSeconds, TimeUnit.SECONDS);
-            } else if (user != null) {
+            } else if (isRedisAvailable() && user != null) {
                 String key = keyUser(token);
                 String json = objectMapper.writeValueAsString(user);
                 redis.opsForValue().set(key, json, ttlSeconds, TimeUnit.SECONDS);
             }
             return token;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to create token", e);
+            logger.warning("Failed to create token in Redis, error: " + e.getMessage());
+            resetRedisAvailability(); // 重置可用性状态
+            // 如果Redis不可用，仍然返回token，但不存储
+            return token;
         }
     }
 
     public User getUserByToken(String token) {
         if (token == null || token.isBlank()) return null;
         try {
-            // 1) try stored full user
-            String userJson = redis.opsForValue().get(keyUser(token));
-            if (userJson != null) {
-                User u = objectMapper.readValue(userJson, User.class);
-                return u;
-            }
-            // 2) try uid mapping
-            String uid = redis.opsForValue().get(keyUid(token));
-            if (uid != null && !uid.isBlank()) {
-                try {
-                    Long id = Long.parseLong(uid);
-                    User u = userMapper.findById(id);
+            if (isRedisAvailable()) {
+                // 1) try stored full user
+                String userJson = redis.opsForValue().get(keyUser(token));
+                if (userJson != null) {
+                    User u = objectMapper.readValue(userJson, User.class);
                     return u;
-                } catch (NumberFormatException ignore) {
+                }
+                // 2) try uid mapping
+                String uid = redis.opsForValue().get(keyUid(token));
+                if (uid != null && !uid.isBlank()) {
+                    try {
+                        Long id = Long.parseLong(uid);
+                        User u = userMapper.findById(id);
+                        return u;
+                    } catch (NumberFormatException ignore) {
+                    }
                 }
             }
             // 3) fallback: token itself is numeric id
@@ -72,28 +98,45 @@ public class TokenService {
             }
             return null;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to fetch user by token", e);
+            logger.warning("Failed to fetch user by token from Redis, error: " + e.getMessage());
+            resetRedisAvailability(); // 重置可用性状态
+            // 如果Redis不可用，尝试直接从数据库获取
+            if (token.matches("^\\d+$")) {
+                Long id = Long.parseLong(token);
+                return userMapper.findById(id);
+            }
+            return null;
         }
     }
 
     public void deleteToken(String token) {
         if (token == null || token.isBlank()) return;
         try {
-            redis.delete(keyUser(token));
-            redis.delete(keyUid(token));
+            if (isRedisAvailable()) {
+                redis.delete(keyUser(token));
+                redis.delete(keyUid(token));
+            }
         } catch (Exception e) {
-            // ignore errors on delete
+            logger.warning("Failed to delete token from Redis, error: " + e.getMessage());
+            resetRedisAvailability(); // 重置可用性状态
+            // 忽略Redis错误
         }
     }
 
     public void refreshTokenTtl(String token) {
         if (token == null || token.isBlank()) return;
         try {
-            String ku = keyUid(token);
-            String kuJson = keyUser(token);
-            if (redis.hasKey(ku)) redis.expire(ku, Duration.ofSeconds(ttlSeconds));
-            if (redis.hasKey(kuJson)) redis.expire(kuJson, Duration.ofSeconds(ttlSeconds));
-        } catch (Exception ignored) {}
+            if (isRedisAvailable()) {
+                String ku = keyUid(token);
+                String kuJson = keyUser(token);
+                if (redis.hasKey(ku)) redis.expire(ku, Duration.ofSeconds(ttlSeconds));
+                if (redis.hasKey(kuJson)) redis.expire(kuJson, Duration.ofSeconds(ttlSeconds));
+            }
+        } catch (Exception e) {
+            logger.warning("Failed to refresh token TTL in Redis, error: " + e.getMessage());
+            resetRedisAvailability(); // 重置可用性状态
+            // 忽略Redis错误
+        }
     }
 
     private String keyUid(String token) {
@@ -103,4 +146,3 @@ public class TokenService {
         return "auth:token:" + token + ":user";
     }
 }
-

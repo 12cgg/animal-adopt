@@ -1,0 +1,576 @@
+openapi: 3.0.1
+info:
+  title: Animal Adopt API
+  version: 1.0.0
+  description: OpenAPI specification for Animal Adopt (core endpoints)
+servers:
+  - url: https://api.example.com
+    description: Production server (replace)
+  - url: http://localhost:8081
+    description: Local development
+paths:
+  /auth/login:
+    post:
+      summary: Login
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+              required: [username, password]
+      responses:
+        '200':
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseLogin'
+  /auth/register:
+    post:
+      summary: Register
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                email:
+                  type: string
+              required: [username, password]
+      responses:
+        '200':
+          description: Register success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+  /api/pets:
+    get:
+      summary: List pets (with filters)
+      tags: [pets]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: type
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated pet list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponsePagePets'
+  /api/pets/{id}:
+    get:
+      summary: Get pet details
+      tags: [pets]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pet detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponsePet'
+  /api/adoption/request:
+    post:
+      summary: Submit adoption request
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                petId:
+                  type: integer
+                reason:
+                  type: string
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              required: [petId, reason]
+      responses:
+        '200':
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseAdoptionCreate'
+  /api/adoption/request/{id}:
+    get:
+      summary: Get adoption request detail
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Adoption request detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseAdoptionDetail'
+  /api/adoption/requests:
+    get:
+      summary: Query adoption requests (paged)
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: roleFilter
+          schema:
+            type: string
+            description: mine/seller/all
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paged adoption requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponsePageAdoptions'
+  /api/adoption/request/{id}/approve:
+    post:
+      summary: Approve adoption request
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+  /api/adoption/request/{id}/reject:
+    post:
+      summary: Reject adoption request
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+  /api/adoption/request/{id}/cancel:
+    post:
+      summary: Cancel adoption request (by applicant)
+      tags: [adoption]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+  /api/conversations:
+    post:
+      summary: Create conversation
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                participantIds:
+                  type: array
+                  items:
+                    type: integer
+                petId:
+                  type: integer
+              required: [participantIds]
+      responses:
+        '200':
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseConversation'
+  /api/conversations/user/{userId}:
+    get:
+      summary: Get user's conversations
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Conversation list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseListConversations'
+  /api/conversations/{convId}/messages:
+    get:
+      summary: Get messages for a conversation
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: convId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseListMessages'
+    post:
+      summary: Send message to a conversation
+      tags: [conversations]
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                contentType:
+                  type: string
+                  enum: [TEXT, IMAGE]
+              required: [content]
+      responses:
+        '200':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponseMessage'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    StandardResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: OK
+        data:
+          type: object
+    StandardResponseLogin:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                token:
+                  type: string
+                user:
+                  $ref: '#/components/schemas/User'
+    StandardResponsePet:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Pet'
+    StandardResponsePagePets:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                page:
+                  type: integer
+                size:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Pet'
+    StandardResponseAdoptionCreate:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                requestId:
+                  type: integer
+                reqNo:
+                  type: string
+                status:
+                  type: string
+                applyTime:
+                  type: string
+                  format: date-time
+    StandardResponseAdoptionDetail:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdoptionRequest'
+    StandardResponsePageAdoptions:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total:
+                  type: integer
+                page:
+                  type: integer
+                size:
+                  type: integer
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AdoptionRequest'
+    StandardResponseConversation:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Conversation'
+    StandardResponseListConversations:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Conversation'
+    StandardResponseListMessages:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Message'
+    StandardResponseMessage:
+      allOf:
+        - $ref: '#/components/schemas/StandardResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Message'
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        nickname:
+          type: string
+        avatar:
+          type: string
+    Pet:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        breed:
+          type: string
+        age:
+          type: integer
+        sex:
+          type: string
+        status:
+          type: string
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+    AdoptionRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        reqNo:
+          type: string
+        pet:
+          $ref: '#/components/schemas/Pet'
+        adopter:
+          $ref: '#/components/schemas/User'
+        seller:
+          $ref: '#/components/schemas/User'
+        status:
+          type: string
+        reason:
+          type: string
+        envPhotos:
+          type: array
+          items:
+            type: string
+        applyTime:
+          type: string
+          format: date-time
+        handleTime:
+          type: string
+          format: date-time
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        petId:
+          type: integer
+        participantA:
+          $ref: '#/components/schemas/User'
+        participantB:
+          $ref: '#/components/schemas/User'
+        lastMessageId:
+          type: integer
+        lastUpdated:
+          type: string
+          format: date-time
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        senderId:
+          type: integer
+        content:
+          type: string
+        contentType:
+          type: string
+        readFlag:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
