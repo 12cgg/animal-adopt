@@ -123,24 +123,10 @@ npm run build
 - 上传文件（头像、宠物图片）目录：`uploads/`。开发时可直接使用该目录作为静态资源。
 - 默认示例账号/数据：如果需要快速体验，可以导入 `INdata.sql` 中的样例数据（用户名/密码等请查看 SQL 内容）。
 
----
 
-## 常见问题（FAQ）
-
-Q: 启动后访问前端报错跨域（CORS）？
-A: 后端需要开启 CORS 或在 Spring Boot 中配置允许来自开发服务器端口（例如 http://localhost:5173）的跨域请求；也可在前端使用 Vite 的代理将请求转发到后端。
-
-Q: 为什么应用没有使用我修改的 SQL 文件？
-A: 请检查 application.yml 中的 `spring.sql.init.mode` 和 Hibernate 的 `ddl-auto` 配置，可能会影响是否自动执行 `data.sql` 或是否覆盖数据库结构。
-
-Q: 如何调试文件上传路径？
-A: 检查后端接收 multipart 文件的配置（`spring.servlet.multipart.*`）以及上传代码中保存路径；本项目默认 `location: /tmp`，可以根据需要改为项目内 uploads 目录或其他位置。
-
----
 
 ## 项目结构（简要）
 
-```
 animal-adopt/
 ├─ src/main/java/...        # 后端 Java 源代码（controller/service/mapper/pojo）
 ├─ src/main/resources/      # 配置与 MyBatis mapper XML
@@ -152,9 +138,7 @@ animal-adopt/
 ├─ uploads/                 # 存放头像、宠物图片等上传文件
 ├─ pom.xml
 └─ README.md                # 本文件
-```
 
----
 
 ## 简要 API 列表（示例）
 
