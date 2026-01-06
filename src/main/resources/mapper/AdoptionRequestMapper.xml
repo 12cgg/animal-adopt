@@ -31,6 +31,13 @@
     ORDER BY submission_date DESC
   </select>
 
+  <select id="findBySellerId" resultMap="RequestResult" parameterType="long">
+    SELECT ar.* FROM adoption_request ar
+    JOIN pet p ON ar.pet_id = p.id
+    WHERE p.seller_id = #{sellerId}
+    ORDER BY ar.submission_date DESC
+  </select>
+
   <insert id="insert" parameterType="org.example.animaladopt.pojo.AdoptionRequest" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO adoption_request (request_number, user_id, pet_id, address, occupation, experience, status, rejection_reason)
     VALUES (#{requestNumber}, #{userId}, #{petId}, #{address}, #{occupation}, #{experience}, #{status}, #{rejectionReason})
@@ -40,6 +47,23 @@
     UPDATE adoption_request
     SET status=#{status}, rejection_reason=#{rejectionReason}, updated_at=#{updatedAt}
     WHERE id=#{id}
-  </update>
-</mapper>
+    </update>
 
+  <select id="countBySellerIdAndStatus" resultType="int" parameterType="map">
+    SELECT COUNT(*) FROM adoption_request ar
+    JOIN pet p ON ar.pet_id = p.id
+    WHERE p.seller_id = #{sellerId}
+    AND ar.status = #{status}
+  </select>
+
+  <select id="getRecentBySellerId" resultType="map" parameterType="map">
+    SELECT ar.id, ar.request_number, ar.user_id, ar.pet_id, ar.status, ar.submission_date,
+           p.name as petName
+    FROM adoption_request ar
+    JOIN pet p ON ar.pet_id = p.id
+    WHERE p.seller_id = #{sellerId}
+    ORDER BY ar.submission_date DESC
+    LIMIT #{limit}
+  </select>
+
+</mapper>

@@ -48,7 +48,7 @@ public class SellerEvaluationController {
 
     @GetMapping("/{sellerId}")
     public Map<String, Object> getSeller(@PathVariable Long sellerId) {
-        String sql = "SELECT s.id, s.name, s.contact_info as contactInfo, s.location, si.url AS avatar, " +
+        String sql = "SELECT s.id, s.name, s.contact_info as contactInfo, s.location, s.profile_pic as profilePic, si.url AS avatar, " +
                 "(SELECT COUNT(*) FROM pet p WHERE p.seller_id = s.id) AS pet_count, " +
                 "COALESCE((SELECT ROUND(AVG((e.health_rating + e.process_rating + e.service_rating) / 3.0), 1) " +
                 " FROM evaluation e JOIN pet p ON e.pet_id = p.id WHERE p.seller_id = s.id), 0.0) AS avg_rating, " +
@@ -63,20 +63,25 @@ public class SellerEvaluationController {
             emptySeller.put("name", "商家 " + sellerId);
             emptySeller.put("contactInfo", "");
             emptySeller.put("location", "");
+            emptySeller.put("profilePic", null);
             emptySeller.put("avatar", null);
+            emptySeller.put("intro", "该商家暂无简介");
             emptySeller.put("pet_count", 0);
             emptySeller.put("avg_rating", 0.0);
             emptySeller.put("review_count", 0);
             return emptySeller;
         }
         
-        return result.get(0);
+        Map<String, Object> sellerData = result.get(0);
+        // 添加默认简介信息，如果数据库中没有的话
+        sellerData.put("intro", "专业宠物服务提供者，致力于为每只宠物找到温暖的家");
+        return sellerData;
     }
 
     @GetMapping("/{sellerId}/evaluations")
     public Map<String, Object> getBySeller(@PathVariable Long sellerId) {
         List<Evaluation> items = evaluationMapper.findBySellerId(sellerId);
-        Double avg = evaluationMapper.avgRatingBySellerId(sellerId);
+        Double avg = evaluationMapper.getAverageRatingBySellerId(sellerId);
         Map<String, Object> r = new HashMap<>();
         r.put("average", avg == null ? 0.0 : avg);
         r.put("items", items);

@@ -9,12 +9,20 @@ const loading = ref(false)
 const showPassword = ref(false)
 const usernameInput = ref(null)
 
+// 添加用户类型选择
+const userType = ref('USER') // 'USER' for buyer, 'SELLER' for seller
+
 const form = reactive({
   username: '',
   email: '',
   password: '',
   confirmPassword: '',
-  remember: true
+  remember: true,
+  // 为卖家添加的字段
+  name: '',
+  loginName: '',
+  contactInfo: '',
+  location: ''
 })
 
 function validateConfirm(rule, value, callback) {
@@ -41,6 +49,19 @@ const rules = {
   ],
   confirmPassword: [
     { validator: validateConfirm, trigger: 'blur' }
+  ],
+  // 为卖家添加验证规则
+  name: [
+    { required: true, message: '请输入商家名称', trigger: 'blur' }
+  ],
+  loginName: [
+    { required: true, message: '请输入登录名', trigger: 'blur' }
+  ],
+  contactInfo: [
+    { required: true, message: '请输入联系方式', trigger: 'blur' }
+  ],
+  location: [
+    { required: true, message: '请输入地址', trigger: 'blur' }
   ]
 }
 
@@ -74,12 +95,27 @@ async function handleSubmit() {
 
     loading.value = true
     try {
-      const payload = {
-        username: form.username,
-        email: form.email,
-        password: form.password
+      let resp;
+      if (userType.value === 'SELLER') {
+        // 注册卖家
+        const payload = {
+          name: form.name,
+          loginName: form.loginName,
+          password: form.password,
+          contactInfo: form.contactInfo,
+          location: form.location
+        }
+        resp = await axios.post('/auth/seller/register', payload)
+      } else {
+        // 注册买家
+        const payload = {
+          username: form.username,
+          email: form.email,
+          password: form.password
+        }
+        resp = await axios.post('/auth/register', payload)
       }
-      const resp = await axios.post('/auth/register', payload)
+      
       console.log('[register] server response', resp && resp.data)
       ElMessage.success(resp?.data?.message || '注册成功，请登录')
       router.replace('/login')
@@ -102,14 +138,44 @@ onMounted(() => {
     <div class="card" role="main" aria-labelledby="register-title">
       <h2 id="register-title" class="title">注册</h2>
 
-      <el-form ref="elFormRef" :model="form" :rules="rules" label-position="top">
-        <el-form-item prop="username" label="用户名">
-          <el-input id="reg-username" v-model="form.username" ref="usernameInput" :disabled="loading" />
-        </el-form-item>
+      <!-- 用户类型选择 -->
+      <div style="margin-bottom: 16px;">
+        <el-radio-group v-model="userType" size="large">
+          <el-radio label="USER" size="large">买家注册</el-radio>
+          <el-radio label="SELLER" size="large">商家注册</el-radio>
+        </el-radio-group>
+      </div>
 
-        <el-form-item prop="email" label="邮箱">
-          <el-input id="reg-email" v-model="form.email" :disabled="loading" />
-        </el-form-item>
+      <el-form ref="elFormRef" :model="form" :rules="rules" label-position="top">
+        <!-- 买家注册字段 -->
+        <template v-if="userType === 'USER'">
+          <el-form-item prop="username" label="用户名">
+            <el-input id="reg-username" v-model="form.username" ref="usernameInput" :disabled="loading" />
+          </el-form-item>
+
+          <el-form-item prop="email" label="邮箱">
+            <el-input id="reg-email" v-model="form.email" :disabled="loading" />
+          </el-form-item>
+        </template>
+
+        <!-- 卖家注册字段 -->
+        <template v-else-if="userType === 'SELLER'">
+          <el-form-item prop="name" label="商家名称">
+            <el-input id="reg-name" v-model="form.name" :disabled="loading" placeholder="请输入商家名称" />
+          </el-form-item>
+
+          <el-form-item prop="loginName" label="登录名">
+            <el-input id="reg-login-name" v-model="form.loginName" :disabled="loading" placeholder="请输入登录名" />
+          </el-form-item>
+
+          <el-form-item prop="contactInfo" label="联系方式">
+            <el-input id="reg-contact" v-model="form.contactInfo" :disabled="loading" placeholder="请输入联系方式" />
+          </el-form-item>
+
+          <el-form-item prop="location" label="地址">
+            <el-input id="reg-location" v-model="form.location" :disabled="loading" placeholder="请输入地址" />
+          </el-form-item>
+        </template>
 
         <el-form-item prop="password" label="密码">
           <el-input

@@ -8,10 +8,17 @@ import org.example.animaladopt.pojo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Date;
 
 @RestController
 @RequestMapping("/api")
@@ -58,7 +65,8 @@ public class PetController {
             @RequestParam(required = false) String gender,
             @RequestParam(required = false) Integer adoptedStatus,
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) String breed
+            @RequestParam(required = false) String breed,
+            @RequestParam(required = false) String healthStatus
     ) {
         try {
             if (petMapper == null) {
@@ -73,12 +81,31 @@ public class PetController {
             if (adoptedStatus != null) filters.put("adoptedStatus", adoptedStatus);
             if (name != null && !name.isEmpty()) filters.put("name", name);
             if (breed != null && !breed.isEmpty()) filters.put("breed", breed);
+            if (healthStatus != null && !healthStatus.isEmpty()) filters.put("healthStatus", healthStatus);
 
             List<Pet> pets = petMapper.findByFilters(filters);
             return ResponseEntity.ok(pets);
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("message", "Failed to fetch pets", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 获取卖家的宠物列表
+     */
+    @GetMapping("/pets/seller/{sellerId}")
+    public ResponseEntity<?> getPetsBySeller(@PathVariable Long sellerId) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            List<Pet> pets = petMapper.findBySellerId(sellerId);
+            return ResponseEntity.ok(pets);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to fetch pets for seller", "error", e.getMessage()));
         }
     }
 
@@ -138,6 +165,99 @@ public class PetController {
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("message", "Failed to create pet", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 创建新宠物（支持图片和疫苗记录上传）
+     */
+    @PostMapping(value = "/pets", consumes = "multipart/form-data")
+    public ResponseEntity<?> createPetWithMedia(
+            @RequestPart("data") String petDataJson,
+            @RequestPart(value = "images", required = false) List<MultipartFile> images,
+            @RequestPart(value = "vaccinationRecords", required = false) List<MultipartFile> vaccinationRecordFiles) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            // 解析宠物数据
+            ObjectMapper objectMapper = new ObjectMapper();
+            Pet pet = objectMapper.readValue(petDataJson, Pet.class);
+
+            // 插入宠物基本信息
+            int result = petMapper.insert(pet);
+            if (result <= 0) {
+                return ResponseEntity.status(500).body(Map.of("message", "Failed to create pet"));
+            }
+
+            // 处理图片上传
+            if (images != null && !images.isEmpty()) {
+                for (int i = 0; i < images.size(); i++) {
+                    MultipartFile image = images.get(i);
+                    if (!image.isEmpty()) {
+                        // 确保上传目录存在
+                        Path uploadDir = Paths.get("uploads/images").toAbsolutePath();
+                        if (!Files.exists(uploadDir)) {
+                            Files.createDirectories(uploadDir);
+                        }
+
+                        // 生成唯一文件名
+                        String originalFilename = image.getOriginalFilename();
+                        String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf('.')) : ".jpg";
+                        String filename = "pet_" + pet.getId() + "_" + System.currentTimeMillis() + "_" + i + extension;
+                        Path filePath = uploadDir.resolve(filename);
+
+                        // 保存文件
+                        image.transferTo(filePath);
+
+                        // 保存图片记录到数据库
+                        PetImage petImage = new PetImage();
+                        petImage.setPetId(pet.getId());
+                        petImage.setUrl("/uploads/images/" + filename);
+                        petImage.setCaption("图片" + (i + 1));
+                        petImage.setIsPrimary(i == 0); // 第一张作为主图
+                        if (petImageMapper != null) {
+                            petImageMapper.insert(petImage);
+                        }
+                    }
+                }
+            }
+
+            // 处理疫苗记录（如果作为文件上传）
+            if (vaccinationRecordFiles != null && !vaccinationRecordFiles.isEmpty()) {
+                for (int i = 0; i < vaccinationRecordFiles.size(); i++) {
+                    MultipartFile recordFile = vaccinationRecordFiles.get(i);
+                    if (!recordFile.isEmpty()) {
+                        // 这里可以保存疫苗记录文件到特定位置
+                        // 或者解析文件内容存入数据库
+                        // 为简化，这里只记录文件名
+                        VaccinationRecord record = new VaccinationRecord();
+                        record.setPetId(pet.getId());
+                        record.setVaccineName("疫苗记录" + (i + 1));
+                        record.setDateAdministered(java.time.LocalDate.now());
+                        record.setNotes("文件: " + recordFile.getOriginalFilename());
+                        if (vaccinationRecordMapper != null) {
+                            vaccinationRecordMapper.insert(record);
+                        }
+                    }
+                }
+            }
+
+            // 返回完整的宠物信息
+            PetDetails details = new PetDetails();
+            details.setPet(pet);
+            if (petImageMapper != null) {
+                details.setImages(petImageMapper.findByPetId(pet.getId()));
+            }
+            if (vaccinationRecordMapper != null) {
+                details.setVaccinationRecords(vaccinationRecordMapper.findByPetId(pet.getId()));
+            }
+
+            return ResponseEntity.status(201).body(details);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to create pet with media", "error", e.getMessage()));
         }
     }
 

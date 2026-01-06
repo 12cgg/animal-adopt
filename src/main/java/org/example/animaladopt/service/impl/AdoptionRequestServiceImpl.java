@@ -74,6 +74,11 @@ public class AdoptionRequestServiceImpl implements AdoptionRequestService {
     }
 
     @Override
+    public List<AdoptionRequest> findBySellerId(Long sellerId) {
+        return requestMapper.findBySellerId(sellerId);
+    }
+
+    @Override
     public AdoptionRequest findById(Long id) {
         return requestMapper.findById(id);
     }
@@ -94,4 +99,3 @@ public class AdoptionRequestServiceImpl implements AdoptionRequestService {
         return "REQ-" + LocalDateTime.now().format(fmt);
     }
 }
-

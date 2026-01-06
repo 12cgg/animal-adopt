@@ -1,6 +1,7 @@
 package org.example.animaladopt.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.example.animaladopt.pojo.Conversation;
 import org.example.animaladopt.pojo.ConversationMessage;
 import org.example.animaladopt.pojo.User;
@@ -23,4 +24,12 @@ public interface ConversationMapper {
     String getSellerNameById(Long sellerId);
     String getSellerAvatarById(Long sellerId);
     User getUserById(Long userId);
+    
+    // 新增方法：获取用户与商家之间的消息
+    List<ConversationMessage> getMessagesBetweenUsers(@Param("sellerId") Long sellerId, @Param("userId") Long userId);
+
+    // 新增方法：获取未读消息
+    List<ConversationMessage> getUnreadMessages(@Param("sellerId") Long sellerId, @Param("userId") Long userId);
+    int countUnreadBySellerId(Long sellerId);
+    List<Conversation> getRecentBySellerId(@Param("sellerId") Long sellerId, @Param("limit") int limit);
 }

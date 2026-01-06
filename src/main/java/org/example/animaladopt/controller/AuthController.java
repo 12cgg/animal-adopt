@@ -67,7 +67,7 @@ public class AuthController {
             // fallback to in-memory token when Redis not available
             token = UUID.randomUUID().toString();
         }
-        return ResponseEntity.ok(Map.of("token", token, "user", user));
+        return ResponseEntity.ok(Map.of("token", token, "user", user, "userType", "USER"));
     }
 
     @PostMapping("/register")

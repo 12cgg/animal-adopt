@@ -2,7 +2,7 @@
   <div class="seller-profile">
     <el-card class="header-card">
       <div style="display:flex;align-items:center;gap:12px">
-        <img :src="seller.avatar || '/default-avatar.png'" alt="seller avatar" style="width:72px;height:72px;border-radius:6px;object-fit:cover" />
+        <img :src="seller.avatar || '/uploads/avatars/1.png'" alt="seller avatar" style="width:72px;height:72px;border-radius:6px;object-fit:cover" />
         <div>
           <h2 style="margin:0">{{ seller.name || ('商家 ' + sellerId) }}</h2>
           <div style="color:#666;font-size:13px">{{ seller.intro || '' }}</div>

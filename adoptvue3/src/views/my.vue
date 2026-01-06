@@ -652,10 +652,10 @@ const getUserAvatar = () => {
     if (userStr) {
       const user = JSON.parse(userStr)
       // 如果用户有头像，返回头像URL，否则返回默认头像
-      let avatarUrl = user?.profilePic || '/default-avatar.png'
+      let avatarUrl = user?.profilePic || '/uploads/avatars/1.png'
       
       // 如果是默认头像，直接返回
-      if (avatarUrl === '/default-avatar.png') {
+      if (avatarUrl === '/uploads/avatars/1.png') {
         return avatarUrl
       }
       
@@ -670,7 +670,7 @@ const getUserAvatar = () => {
   }
   
   // 如果获取失败，返回默认头像
-  return '/default-avatar.png'
+  return '/uploads/avatars/1.png'
 }
 
 // 触发头像上传

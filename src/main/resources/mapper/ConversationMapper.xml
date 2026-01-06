@@ -24,24 +24,24 @@
   </resultMap>
 
   <select id="findByUserId" resultMap="ConvResult" parameterType="long">
-    SELECT c.*, s.name as seller_name, si.url as seller_avatar
-    FROM conversation c 
+    SELECT c.*, s.name as seller_name, COALESCE(si.url, s.profile_pic) as seller_avatar
+    FROM conversation c
     LEFT JOIN seller s ON c.seller_id = s.id 
     LEFT JOIN seller_image si ON s.id = si.seller_id
     WHERE c.user_id = #{userId} ORDER BY c.last_updated DESC
   </select>
 
   <select id="findById" resultMap="ConvResult" parameterType="long">
-    SELECT c.*, s.name as seller_name, si.url as seller_avatar
-    FROM conversation c 
+    SELECT c.*, s.name as seller_name, COALESCE(si.url, s.profile_pic) as seller_avatar
+    FROM conversation c
     LEFT JOIN seller s ON c.seller_id = s.id 
     LEFT JOIN seller_image si ON s.id = si.seller_id
     WHERE c.id = #{id}
   </select>
 
   <select id="findByUserIdAndSellerId" resultMap="ConvResult">
-    SELECT c.*, s.name as seller_name, si.url as seller_avatar
-    FROM conversation c 
+    SELECT c.*, s.name as seller_name, COALESCE(si.url, s.profile_pic) as seller_avatar
+    FROM conversation c
     LEFT JOIN seller s ON c.seller_id = s.id 
     LEFT JOIN seller_image si ON s.id = si.seller_id
     WHERE c.user_id = #{userId} AND c.seller_id = #{sellerId} LIMIT 1
@@ -66,7 +66,7 @@
            END as senderName,
            CASE
              WHEN cm.sender_type = 'USER' THEN ua.profile_pic
-             WHEN cm.sender_type = 'SELLER' THEN si.url
+             WHEN cm.sender_type = 'SELLER' THEN COALESCE(si.url, s.profile_pic)
              ELSE NULL
            END as senderAvatar
     FROM conversation_message cm
@@ -95,11 +95,78 @@
   
   <!-- 新增方法：根据ID获取商家头像 -->
   <select id="getSellerAvatarById" resultType="String" parameterType="long">
-    SELECT si.url FROM seller_image si WHERE si.seller_id = #{sellerId} LIMIT 1
+    SELECT COALESCE(si.url, s.profile_pic) FROM seller s
+    LEFT JOIN seller_image si ON s.id = si.seller_id
+    WHERE s.id = #{sellerId} LIMIT 1
   </select>
   
   <!-- 新增方法：根据ID获取用户信息 -->
   <select id="getUserById" resultMap="org.example.animaladopt.mapper.UserMapper.UserResult" parameterType="long">
     SELECT * FROM user_account WHERE id = #{userId}
   </select>
+  
+  <!-- 新增方法：获取用户与商家之间的消息 -->
+  <select id="getMessagesBetweenUsers" resultMap="MessageResult" parameterType="map">
+    SELECT cm.id, cm.conversation_id, cm.sender_type, cm.sender_id, 
+           cm.message_content, cm.sent_at, cm.is_read,
+           CASE
+             WHEN cm.sender_type = 'USER' THEN ua.username
+             WHEN cm.sender_type = 'SELLER' THEN s.name
+             ELSE '未知用户'
+           END as senderName,
+           CASE
+             WHEN cm.sender_type = 'USER' THEN ua.profile_pic
+             WHEN cm.sender_type = 'SELLER' THEN COALESCE(si.url, s.profile_pic)
+             ELSE NULL
+           END as senderAvatar
+    FROM conversation_message cm
+    JOIN conversation c ON cm.conversation_id = c.id
+    LEFT JOIN user_account ua ON (cm.sender_type = 'USER' AND cm.sender_id = ua.id)
+    LEFT JOIN seller s ON (cm.sender_type = 'SELLER' AND cm.sender_id = s.id)
+    LEFT JOIN seller_image si ON (cm.sender_type = 'SELLER' AND cm.sender_id = si.seller_id)
+    WHERE (c.seller_id = #{sellerId} AND c.user_id = #{userId})
+    OR (c.seller_id = #{userId} AND c.user_id = #{sellerId})
+    ORDER BY cm.sent_at ASC
+  </select>
+  
+  <!-- 新增方法：获取未读消息 -->
+  <select id="getUnreadMessages" resultMap="MessageResult" parameterType="map">
+    SELECT cm.id, cm.conversation_id, cm.sender_type, cm.sender_id, 
+           cm.message_content, cm.sent_at, cm.is_read,
+           CASE
+             WHEN cm.sender_type = 'USER' THEN ua.username
+             WHEN cm.sender_type = 'SELLER' THEN s.name
+             ELSE '未知用户'
+           END as senderName,
+           CASE
+             WHEN cm.sender_type = 'USER' THEN ua.profile_pic
+             WHEN cm.sender_type = 'SELLER' THEN COALESCE(si.url, s.profile_pic)
+             ELSE NULL
+           END as senderAvatar
+    FROM conversation_message cm
+    JOIN conversation c ON cm.conversation_id = c.id
+    LEFT JOIN user_account ua ON (cm.sender_type = 'USER' AND cm.sender_id = ua.id)
+    LEFT JOIN seller s ON (cm.sender_type = 'SELLER' AND cm.sender_id = s.id)
+    LEFT JOIN seller_image si ON (cm.sender_type = 'SELLER' AND cm.sender_id = si.seller_id)
+    WHERE c.seller_id = #{sellerId} AND c.user_id = #{userId} AND cm.is_read = false
+    ORDER BY cm.sent_at ASC
+  </select>
+
+  <!-- 新增方法：统计卖家未读消息数量 -->
+  <select id="countUnreadBySellerId" resultType="int" parameterType="long">
+    SELECT COUNT(*) FROM conversation 
+    WHERE seller_id = #{sellerId} AND is_unread = 1
+  </select>
+
+  <!-- 新增方法：获取卖家最近的对话 -->
+  <select id="getRecentBySellerId" resultMap="ConvResult">
+    SELECT c.*, s.name as seller_name, COALESCE(si.url, s.profile_pic) as seller_avatar
+    FROM conversation c
+    LEFT JOIN seller s ON c.seller_id = s.id 
+    LEFT JOIN seller_image si ON s.id = si.seller_id
+    WHERE c.seller_id = #{sellerId}
+    ORDER BY c.last_updated DESC
+    LIMIT #{limit}
+  </select>
+
 </mapper>

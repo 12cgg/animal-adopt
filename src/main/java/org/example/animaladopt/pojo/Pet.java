@@ -1,5 +1,6 @@
 package org.example.animaladopt.pojo;
 
+import java.util.Date;
 import java.util.List;
 
 public class Pet {
@@ -12,11 +13,13 @@ public class Pet {
     private String personalityDescription;
     private String adoptionRequirements;
     private Integer adoptedStatus; // 0: Available, 1: Adopted, 2: Pending
+    private Date createdAt; // 添加创建时间字段
 
     // Non-DB fields for UI convenience
     private String imageUrl;
     private PetType type;
     private Seller seller;
+    private Long sellerId; // 添加sellerId字段以匹配数据库映射
 
     private List<PetImage> images;
 
@@ -47,4 +50,8 @@ public class Pet {
     public void setType(PetType type) { this.type = type; }
     public Seller getSeller() { return seller; }
     public void setSeller(Seller seller) { this.seller = seller; }
+    public Long getSellerId() { return sellerId; }
+    public void setSellerId(Long sellerId) { this.sellerId = sellerId; }
+    public Date getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
 }

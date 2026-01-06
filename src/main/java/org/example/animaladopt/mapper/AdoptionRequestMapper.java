@@ -12,5 +12,7 @@ public interface AdoptionRequestMapper {
     List<AdoptionRequest> findByUserIdAndStatus(Long userId, String status);
     int insert(AdoptionRequest request);
     int update(AdoptionRequest request);
+    List<AdoptionRequest> findBySellerId(Long sellerId);
+    int countBySellerIdAndStatus(Long sellerId, String status);
+    List<AdoptionRequest> getRecentBySellerId(Long sellerId, int limit);
 }
-

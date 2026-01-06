@@ -26,11 +26,16 @@ const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
 
+// 添加用户类型选择
+const userType = ref('USER') // 'USER' for buyer, 'SELLER' for seller
+
 const form = reactive({
   username: 'admin',
   password: '123456',
   remember: true,
-  email:''
+  email:'',
+  // 为卖家添加的字段
+  loginName: 'happy_pet_store'  // 更新为数据库中存在的值
 })
 
 const errors = reactive({
@@ -50,10 +55,18 @@ function validate() {
 
   console.log('[login] validate函数被调用，当前form值:', form)
   
-  if (!form.username || form.username.trim().length === 0) {
-    errors.username = '请输入用户名或邮箱'
-    console.log('[login] 用户名验证失败')
+  if (userType.value === 'USER') {
+    if (!form.username || form.username.trim().length === 0) {
+      errors.username = '请输入用户名或邮箱'
+      console.log('[login] 用户名验证失败')
+    }
+  } else {
+    if (!form.loginName || form.loginName.trim().length === 0) {
+      errors.username = '请输入登录名'
+      console.log('[login] 商家登录名验证失败')
+    }
   }
+  
   if (!form.password || form.password.length === 0) {
     errors.password = '请输入密码'
     console.log('[login] 密码验证失败')
@@ -81,22 +94,33 @@ async function submit() {
   loading.value = true
   errors.server = ''
   try {
-    console.log('[login] 开始登录请求，用户名:', form.username, '密码:', form.password)
-
-    // 直接使用axios发送请求，添加更多日志
-    const resp = await axios.post('/auth/login', {
-      username: form.username,
-      password: form.password
-    })
-
+    console.log('[login] 开始登录请求，用户类型:', userType.value)
+    
+    let resp;
+    if (userType.value === 'SELLER') {
+      // 商家登录
+      resp = await axios.post('/auth/seller/login', {
+        loginName: form.loginName,
+        password: form.password
+      })
+    } else {
+      // 买家登录
+      resp = await axios.post('/auth/login', {
+        username: form.username,
+        password: form.password
+      })
+    }
+    
     console.log('[login] 登录请求成功，完整响应:', resp)
     console.log('[login] 响应状态:', resp.status)
     console.log('[login] 响应数据:', resp.data)
 
     const token = resp?.data?.token || resp?.data?.accessToken
-    const user = resp?.data?.user || resp?.data?.profile || null
+    const user = resp?.data?.user || resp?.data?.seller || resp?.data?.profile || null
+    const userTypeResponse = resp?.data?.userType || 'USER' // 默认为USER类型
     console.log('[login] 解析到的token ->', token)
     console.log('[login] 解析到的用户信息 ->', user)
+    console.log('[login] 用户类型 ->', userTypeResponse)
 
     if (!token) {
       errors.server = '登录失败：未返回令牌'
@@ -121,13 +145,21 @@ async function submit() {
 
     // save simple user profile if returned
     if (user) {
-      try { localStorage.setItem('auth_user', JSON.stringify(user)) } catch (e) { /* ignore */ }
+      try { 
+        localStorage.setItem('auth_user', JSON.stringify(user))
+        localStorage.setItem('user_type', userTypeResponse) // 保存用户类型
+      } catch (e) { /* ignore */ }
       console.log('[login] 用户信息已保存到localStorage')
     }
 
-    // 强制跳转到home页面，不使用redirect参数
-    console.log('[login] 准备跳转到/home')
-    await router.push('/home')
+    // 根据用户类型跳转到不同页面
+    if (userTypeResponse === 'SELLER') {
+      console.log('[login] 准备跳转到/seller-home')
+      await router.push('/seller-home')
+    } else {
+      console.log('[login] 准备跳转到/home')
+      await router.push('/home')
+    }
     console.log('[login] 跳转成功')
 
   } catch (e) {
@@ -141,7 +173,6 @@ async function submit() {
 }
 
 
-
 onMounted(async () => {
   // focus username
   if (usernameInput.value && usernameInput.value.focus) usernameInput.value.focus()
@@ -151,11 +182,19 @@ onMounted(async () => {
     applyToken(token)
     try {
       await getUserInfo()
-      await router.push('/home')
+      // 根据保存的用户类型跳转
+      const savedUserType = localStorage.getItem('user_type') || 'USER'
+      if (savedUserType === 'SELLER') {
+        await router.push('/seller-home')
+      } else {
+        await router.push('/home')
+      }
     } catch (e) {
       console.warn('[auto-login] Token 无效，清除并重新登录：', e)
       localStorage.removeItem('auth_token')
       sessionStorage.removeItem('auth_token')
+      localStorage.removeItem('user_type') // 清除用户类型
+      localStorage.removeItem('auth_user')
       delete axios.defaults.headers.common['Authorization']
     }
   }
@@ -169,9 +208,34 @@ onMounted(async () => {
       <div class="card" role="main" aria-labelledby="login-title">
         <h2 id="login-title" class="title">登录</h2>
 
+        <!-- 用户类型选择 -->
+        <div style="margin-bottom: 16px;">
+          <el-radio-group v-model="userType" size="large">
+            <el-radio label="USER" size="large">买家登录</el-radio>
+            <el-radio label="SELLER" size="large">商家登录</el-radio>
+          </el-radio-group>
+        </div>
+
         <el-form label-position="top">
-            <el-form-item label="用户名 / 邮箱" :error="errors.username||errors.email">
-              <el-input id="username" v-model="form.username" ref="usernameInput" autocomplete="username" :disabled="loading" />
+            <el-form-item label="用户名 / 登录名" :error="errors.username||errors.email">
+              <el-input 
+                v-if="userType === 'USER'" 
+                id="username" 
+                v-model="form.username" 
+                ref="usernameInput" 
+                autocomplete="username" 
+                :disabled="loading" 
+                placeholder="请输入用户名或邮箱"
+              />
+              <el-input 
+                v-else 
+                id="loginName" 
+                v-model="form.loginName" 
+                ref="usernameInput" 
+                autocomplete="username" 
+                :disabled="loading" 
+                placeholder="请输入登录名"
+              />
             </el-form-item>
 
             <el-form-item label="密码" :error="errors.password">

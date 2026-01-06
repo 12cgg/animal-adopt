@@ -9,6 +9,8 @@
     <result column="location" property="location"/>
     <result column="created_at" property="createdAt"/>
     <result column="profile_pic" property="profilePic"/>
+    <result column="login_name" property="loginName"/>
+    <result column="password" property="password"/>
   </resultMap>
 
   <select id="findAll" resultMap="SellerResult">
@@ -22,5 +24,28 @@
   <select id="findById" resultMap="SellerResult" parameterType="long">
     SELECT s.*, si.url AS profile_pic FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE s.id = #{id}
   </select>
+
+  <select id="findByLoginName" resultMap="SellerResult" parameterType="string">
+    SELECT s.*, si.url AS profile_pic FROM seller s LEFT JOIN seller_image si ON s.id = si.seller_id WHERE s.login_name = #{loginName}
+  </select>
+
+  <insert id="insert" parameterType="org.example.animaladopt.pojo.Seller" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO seller (name, contact_info, location, login_name, password)
+    VALUES (#{name}, #{contactInfo}, #{location}, #{loginName}, #{password})
+  </insert>
+
+  <update id="update" parameterType="org.example.animaladopt.pojo.Seller">
+    UPDATE seller
+    SET name = #{name},
+        contact_info = #{contactInfo},
+        location = #{location},
+        login_name = #{loginName},
+        password = #{password}
+    WHERE id = #{id}
+  </update>
+  
+  <delete id="deleteById" parameterType="long">
+    DELETE FROM seller WHERE id = #{id}
+  </delete>
 
 </mapper>

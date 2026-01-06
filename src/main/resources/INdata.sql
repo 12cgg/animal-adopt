@@ -9,12 +9,12 @@ VALUES
     (4,'mike_wilson', 'password123', 'mike@example.com', '1234567893', '湖畔市松树街321号', '软件开发工程师', '首次养宠物', NULL);
 
 -- 插入卖家数据
-INSERT INTO `seller` (`id`, `name`, `contact_info`, `location`)
+INSERT INTO `seller` (`id`, `name`, `contact_info`, `location`, `login_name`, `password`)
 VALUES
-    (1, '快乐宠物店', 'seller@example.com | 555-0001', '市中心宠物街123号'),
-    (2, '爱欣爪印救助站', 'rescue@lovingpaws.com | 555-0002', '上城区救助路456号'),
-    (3, '家庭宠物中心', 'info@familypet.com | 555-0003', '郊区家庭大道789号'),
-    (4, 'Animal Haven', 'contact@animalhaven.org | 555-0004', '市中心庇护街321号');
+    (1, '快乐宠物店', 'seller@example.com | 555-0001', '市中心宠物街123号', 'happy_pet_store', '123456'),
+    (2, '爱欣爪印救助站', 'rescue@lovingpaws.com | 555-0002', '上城区救助路456号', 'loving_paws_rescue', '123456'),
+    (3, '家庭宠物中心', 'info@familypet.com | 555-0003', '郊区家庭大道789号', 'family_pet_center', '123456'),
+    (4, 'Animal Haven', 'contact@animalhaven.org | 555-0004', '市中心庇护街321号', 'animal_haven', '123456');
 
 -- 插入宠物类型
 INSERT INTO `pet_type` (`id`,`name`)

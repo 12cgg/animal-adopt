@@ -48,6 +48,8 @@ CREATE TABLE `seller` (
   `contact_info` VARCHAR(300) DEFAULT NULL,
   `location` VARCHAR(300) DEFAULT NULL,
   `profile_pic` VARCHAR(500) DEFAULT NULL,
+  `login_name` VARCHAR(80) NOT NULL UNIQUE,
+  `password` VARCHAR(200) NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci COMMENT='Pet sellers or providers';

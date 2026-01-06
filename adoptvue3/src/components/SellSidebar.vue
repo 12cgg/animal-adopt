@@ -9,12 +9,12 @@ const router = useRouter()
 // 侧边栏菜单数据 - 只包含现有路由
 const menuItems = [
   {
-    path: '/progress',
+    path: '/seller-progress',
     name: '领养申请处理',
     icon: '📋'
   },
   {
-    path: '/Conversation',
+    path: '/seller-conversation',
     name: '聊天室',
     icon: '💬'
   },
@@ -24,7 +24,7 @@ const menuItems = [
     icon: '🏪'
   },
   {
-    path: '/my',
+    path: '/Sellerhome',
     name: '我的',
     icon: '👤'
   }
@@ -60,6 +60,7 @@ function logout() {
     sessionStorage.removeItem('auth_token')
     localStorage.removeItem('auth_user')
     sessionStorage.removeItem('auth_user')
+    localStorage.removeItem('user_type') // 清除用户类型
   } catch (e) {
     // ignore
   }
@@ -90,10 +91,10 @@ const getUserAvatar = () => {
     if (userStr) {
       const user = JSON.parse(userStr)
       // 如果用户有头像，返回头像URL，否则返回默认头像
-      let avatarUrl = user?.profilePic || '/default-avatar.png'
+      let avatarUrl = user?.profilePic || '/uploads/avatars/1.png'
 
       // 如果是默认头像，直接返回
-      if (avatarUrl === '/default-avatar.png') {
+      if (avatarUrl === '/uploads/avatars/1.png') {
         return avatarUrl
       }
 
@@ -108,9 +109,18 @@ const getUserAvatar = () => {
   }
 
   // 如果获取失败，返回默认头像
-  return '/default-avatar.png'
+  return '/uploads/avatars/1.png'
 }
 
+// 处理菜单项点击事件
+const handleMenuClick = (path) => {
+  console.log('点击菜单项:', path)
+  try {
+    router.push(path)
+  } catch (error) {
+    console.error('路由跳转失败:', error)
+  }
+}
 </script>
 
 <template>
@@ -125,7 +135,7 @@ const getUserAvatar = () => {
           :key="item.path"
           class="menu-item"
           :class="{ active: currentPath === item.path }"
-          @click="router.push(item.path)"
+          @click="handleMenuClick(item.path)"
       >
         <span class="menu-icon">{{ item.icon }}</span>
         <span class="menu-text">{{ item.name }}</span>
@@ -270,5 +280,4 @@ const getUserAvatar = () => {
 .actions .el-button {
   width: 100%;
 }
-
 </style>

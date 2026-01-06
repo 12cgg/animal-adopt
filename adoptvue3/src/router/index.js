@@ -21,9 +21,21 @@ const routes = [
     meta: { requiresAuth: true } // 需要登录鉴权
   },
   {
+    path: '/seller-home',
+    name: 'SellerHome',
+    component: () => import("../views/Sellerhome.vue"),
+    meta: { requiresAuth: true } // 需要登录鉴权
+  },
+  {
     path:'/progress',
     name:'Progress',
     component: () => import("../views/progress.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path:'/seller-progress',  // 添加卖家进度页面路由
+    name:'SellerProgress',
+    component: () => import("../views/SellerProgress.vue"),
     meta: { requiresAuth: true }
   },
   {
@@ -39,17 +51,24 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/submit',  // 添加上架区路由
+    name: 'Submit',
+    component: () => import("../views/Submit.vue"),  // 指向新创建的Submit页面
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/seller',
     name: 'Seller',
     component: () => import("../views/Seller.vue"),
     meta: { requiresAuth: true }
   },
   {
-    path: '/seller-center',
-    name: 'SellerCenter',
-    component: () => import('../views/SellerCenter.vue'),
+    path: '/seller-conversation',  // 添加卖家聊天室路由
+    name: 'SellerConversation',
+    component: () => import("../views/SellerConversation.vue"),
     meta: { requiresAuth: true }
   },
+
   {
     path: '/seller/:id',
     name: 'SellerProfile',
@@ -97,7 +116,13 @@ router.beforeEach((to, from, next) => {
   // 已登录状态下访问登录/注册页 → 直接跳转到主页
   if ((to.name === 'Login' || to.name === 'Register') && token) {
     console.log('[router] already logged in, redirect to /home')
-    return next('/home')
+    // 根据用户类型跳转到不同页面
+    const userType = localStorage.getItem('user_type') || 'USER'
+    if (userType === 'SELLER') {
+      return next('/seller-home')
+    } else {
+      return next('/home')
+    }
   }
 
   // 其他情况正常放行

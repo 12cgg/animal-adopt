@@ -9,6 +9,8 @@ public class Seller {
     private String location;
     private LocalDateTime createdAt;
     private String profilePic;
+    private String loginName;
+    private String password;
 
     public Seller() {
     }
@@ -42,10 +44,13 @@ public class Seller {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public String getProfilePic() { return profilePic; }
     public void setProfilePic(String profilePic) { this.profilePic = profilePic; }
+    public String getLoginName() { return loginName; }
+    public void setLoginName(String loginName) { this.loginName = loginName; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
     @Override
     public String toString() {
         return "Seller{" + "id=" + id + ", name='" + name + '\'' + '}';
     }
 }
-

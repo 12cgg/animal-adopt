@@ -270,9 +270,9 @@ const fetchPets = async () => {
       adoption_requirements: p.adoption_requirements || p.adoptionRequirements || p.requirements || '暂无信息',
       adopted_status: (typeof p.isAdopted !== 'undefined') ? (p.isAdopted ? 1 : 0) : (typeof p.adopted_status !== 'undefined' ? p.adopted_status : 0),
       seller_id: (p.seller && typeof p.seller.id !== 'undefined') ? p.seller.id : (p.sellerId || p.seller_id || null),
-      sellerName: p.sellerName || p.seller_name || (typeof p.seller === 'object' ? p.seller.name : (p.seller || '暂无信息')),
-      sellerContact: p.sellerContact || p.seller_contact || (typeof p.seller === 'object' ? p.seller.contactInfo : null) || '暂无联系方式',
-      sellerLocation: p.sellerLocation || p.seller_location || (typeof p.seller === 'object' ? p.seller.location : null) || '暂无地址',
+      sellerName: p.sellerName || p.seller_name || (p.seller && typeof p.seller === 'object' ? p.seller.name : (p.seller || '暂无信息')),
+      sellerContact: p.sellerContact || p.seller_contact || (p.seller && typeof p.seller === 'object' ? p.seller.contactInfo : null) || '暂无联系方式',
+      sellerLocation: p.sellerLocation || p.seller_location || (p.seller && typeof p.seller === 'object' ? p.seller.location : null) || '暂无地址',
       images: (p.images && p.images.length) ? p.images : (p.imageUrl ? [{ url: p.imageUrl, is_primary: true }] : []),
       vaccinations: p.vaccinationRecords || p.vaccinations || p.vaccineRecords || []
     }))

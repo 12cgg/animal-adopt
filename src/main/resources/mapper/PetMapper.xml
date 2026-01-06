@@ -5,6 +5,8 @@
   <resultMap id="PetResult" type="org.example.animaladopt.pojo.Pet">
     <id column="id" property="id"/>
     <result column="name" property="name"/>
+    <result column="type_id" property="type.id"/>
+    <result column="type_name" property="type.name"/>
     <result column="age" property="age"/>
     <result column="gender" property="gender"/>
     <result column="breed" property="breed"/>
@@ -12,25 +14,22 @@
     <result column="personality_description" property="personalityDescription"/>
     <result column="adoption_requirements" property="adoptionRequirements"/>
     <result column="adopted_status" property="adoptedStatus"/>
+    <result column="created_at" property="createdAt"/>
+    <result column="seller_id" property="seller.id"/>
+    <result column="seller_name" property="seller.name"/>
+    <result column="seller_contact" property="seller.contactInfo"/>
+    <result column="seller_location" property="seller.location"/>
     <result column="image_url" property="imageUrl"/>
-    <association property="type" javaType="org.example.animaladopt.pojo.PetType">
-      <id column="type_id" property="id"/>
-      <result column="type_name" property="name"/>
-    </association>
-    <association property="seller" javaType="org.example.animaladopt.pojo.Seller">
-      <id column="seller_id" property="id"/>
-      <result column="seller_name" property="name"/>
-      <result column="seller_contact" property="contactInfo"/>
-      <result column="seller_location" property="location"/>
-    </association>
-    <collection property="images" ofType="org.example.animaladopt.pojo.PetImage">
-      <id column="img_id" property="id"/>
-      <result column="img_pet_id" property="petId"/>
-      <result column="img_url" property="url"/>
-      <result column="img_caption" property="caption"/>
-      <result column="img_is_primary" property="isPrimary"/>
-    </collection>
   </resultMap>
+
+  <select id="findAll" resultMap="PetResult">
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location,
+    (SELECT url FROM pet_image pi WHERE pi.pet_id = p.id ORDER BY pi.is_primary DESC, pi.id ASC LIMIT 1) AS image_url
+    FROM pet p
+      LEFT JOIN pet_type pt ON p.type_id = pt.id
+      LEFT JOIN seller s ON p.seller_id = s.id
+    ORDER BY p.created_at DESC
+  </select>
 
   <select id="findByFilters" resultMap="PetResult" parameterType="map">
     SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location,
@@ -39,11 +38,16 @@
       LEFT JOIN pet_type pt ON p.type_id = pt.id
       LEFT JOIN seller s ON p.seller_id = s.id
     <where>
+      <if test="adoptedStatus != null">
+        p.adopted_status = #{adoptedStatus}
+      </if>
+      <if test="adoptedStatus == null">
+        p.adopted_status != 1 <!-- Exclude adopted pets from general listings when no specific status requested -->
+      </if>
       <if test="typeId != null"> AND p.type_id = #{typeId} </if>
-      <if test="minAge != null"> AND p.age &gt;= #{minAge} </if>
+      <if test="minAge != null"> AND p.age >= #{minAge} </if>
       <if test="maxAge != null"> AND p.age &lt;= #{maxAge} </if>
-      <if test="gender != null"> AND p.gender = #{gender} </if>
-      <if test="adoptedStatus != null"> AND p.adopted_status = #{adoptedStatus} </if>
+      <if test="gender != null and gender != ''"> AND p.gender = #{gender} </if>
       <if test="name != null and name != ''"> AND p.name LIKE CONCAT('%', #{name}, '%') </if>
       <if test="breed != null and breed != ''"> AND p.breed LIKE CONCAT('%', #{breed}, '%') </if>
       <if test="healthStatus != null and healthStatus != ''"> AND p.health_status LIKE CONCAT('%', #{healthStatus}, '%') </if>
@@ -60,6 +64,16 @@
     WHERE p.id = #{id}
   </select>
 
+  <select id="findBySellerId" resultMap="PetResult" parameterType="long">
+    SELECT p.*, pt.name AS type_name, s.name AS seller_name, s.contact_info AS seller_contact, s.location AS seller_location,
+    (SELECT url FROM pet_image pi WHERE pi.pet_id = p.id ORDER BY pi.is_primary DESC, pi.id ASC LIMIT 1) AS image_url
+    FROM pet p
+      LEFT JOIN pet_type pt ON p.type_id = pt.id
+      LEFT JOIN seller s ON p.seller_id = s.id
+    WHERE p.seller_id = #{sellerId}
+    ORDER BY p.created_at DESC
+  </select>
+
   <insert id="insert" parameterType="org.example.animaladopt.pojo.Pet" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO pet (name, type_id, age, gender, breed, health_status, personality_description, adoption_requirements, adopted_status, seller_id)
     VALUES (#{name}, #{type.id}, #{age}, #{gender}, #{breed}, #{healthStatus}, #{personalityDescription}, #{adoptionRequirements}, #{adoptedStatus}, #{seller.id})
@@ -67,12 +81,18 @@
 
   <update id="update" parameterType="org.example.animaladopt.pojo.Pet">
     UPDATE pet
-    SET name=#{name}, type_id=#{type.id}, age=#{age}, gender=#{gender}, breed=#{breed}, health_status=#{healthStatus}, personality_description=#{personalityDescription}, adoption_requirements=#{adoptionRequirements}, adopted_status=#{adoptedStatus}, seller_id=#{seller.id}
+    SET name=#{name}, type_id=#{type.id}, age=#{age}, gender=#{gender}, breed=#{breed}, health_status=#{healthStatus}, 
+        personality_description=#{personalityDescription}, adoption_requirements=#{adoptionRequirements}, 
+        adopted_status=#{adoptedStatus}, seller_id=#{seller.id}
     WHERE id=#{id}
   </update>
 
   <delete id="deleteById" parameterType="long">
     DELETE FROM pet WHERE id = #{id}
   </delete>
+
+  <select id="countBySellerId" resultType="int" parameterType="long">
+    SELECT COUNT(*) FROM pet WHERE seller_id = #{sellerId}
+  </select>
 
 </mapper>
