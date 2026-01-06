@@ -9,5 +9,6 @@ import java.util.List;
 public interface PetImageMapper {
     List<PetImage> findByPetId(Long petId);
     int insert(PetImage image);
+    int deleteByPetId(Long petId);
 }
 

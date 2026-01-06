@@ -11,4 +11,5 @@ import java.util.List;
 public interface VaccinationRecordMapper {
     List<VaccinationRecord> findByPetId(Long petId);
     int insert(VaccinationRecord record);
+    int deleteByPetId(Long petId);
 }

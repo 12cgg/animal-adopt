@@ -12,18 +12,20 @@
       <div class="dashboard-content">
         <!-- 统计卡片 -->
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon pets">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="8" r="3"/>
-                <path d="M12 14c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/>
-              </svg>
+          <router-link to="/MyPets" class="stat-card-link">
+            <div class="stat-card">
+              <div class="stat-icon pets">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="8" r="3"/>
+                  <path d="M12 14c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/>
+                </svg>
+              </div>
+              <div class="stat-details">
+                <div class="stat-label">我的宠物</div>
+                <div class="stat-value">{{ petCount }}</div>
+              </div>
             </div>
-            <div class="stat-details">
-              <div class="stat-label">我的宠物</div>
-              <div class="stat-value">{{ petCount }}</div>
-            </div>
-          </div>
+          </router-link>
 
           <div class="stat-card">
             <div class="stat-icon applications">
@@ -50,17 +52,19 @@
             </div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-icon rating">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-              </svg>
+          <router-link to="/seller-evaluations" class="stat-card-link">
+            <div class="stat-card">
+              <div class="stat-icon rating">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+              </div>
+              <div class="stat-details">
+                <div class="stat-label">平均评分</div>
+                <div class="stat-value">{{ averageRating }}</div>
+              </div>
             </div>
-            <div class="stat-details">
-              <div class="stat-label">平均评分</div>
-              <div class="stat-value">{{ averageRating }}</div>
-            </div>
-          </div>
+          </router-link>
         </div>
 
         <!-- 最近活动 -->
@@ -498,7 +502,19 @@ async function loadSellerData() {
   .stat-value {
     font-size: 28px;
   }
+}
 
+.stat-card-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.stat-card-link:hover {
+  text-decoration: none;
+  color: inherit;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
   .activity-grid {
     grid-template-columns: 1fr;
   }
@@ -515,5 +531,4 @@ async function loadSellerData() {
     justify-content: space-between;
     margin-left: 0;
   }
-}
 </style>

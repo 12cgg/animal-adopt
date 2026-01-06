@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.sql.Types;
 
 @RestController
 @RequestMapping("/api/sellers")
@@ -140,24 +141,46 @@ public class SellerEvaluationController {
     // Replies for an evaluation using jdbcTemplate and a simple reply table 'evaluation_reply'
     @GetMapping("/evaluations/{evaluationId}/replies")
     public List<Map<String, Object>> getReplies(@PathVariable Long evaluationId) {
-        String sql = "SELECT id, evaluation_id, user_id, content, date_submitted FROM evaluation_reply WHERE evaluation_id = ? ORDER BY date_submitted ASC";
+        String sql = "SELECT er.id, er.evaluation_id, er.user_id, er.content, er.date_submitted, ua.username as user_name " +
+                "FROM evaluation_reply er " +
+                "LEFT JOIN user_account ua ON er.user_id = ua.id " +
+                "WHERE er.evaluation_id = ? " +
+                "ORDER BY er.date_submitted ASC";
         return jdbcTemplate.queryForList(sql, evaluationId);
     }
 
     @PostMapping("/evaluations/{evaluationId}/replies")
     public Map<String, Object> postReply(@PathVariable Long evaluationId, @RequestBody Map<String, Object> body) {
-        // body expects: { userId: number, content: string }
-        if (body == null || body.get("userId") == null || body.get("content") == null) {
-            return Collections.singletonMap("error", "userId and content required");
+        // body expects: { userId: number, content: string, isSeller: boolean }
+        if (body == null || body.get("content") == null) {
+            return Collections.singletonMap("error", "content required");
         }
-        Long userId = Long.valueOf(String.valueOf(body.get("userId")));
+        
+        Long userId = null;
+        Boolean isSeller = (Boolean) body.get("isSeller");
         String content = String.valueOf(body.get("content"));
+        
+        // 如果是商家回复，userId设为0；否则使用传入的userId
+        if (isSeller != null && isSeller) {
+            userId = 0L; // 0表示商家回复
+        } else {
+            Object userIdObj = body.get("userId");
+            if (userIdObj != null && !userIdObj.toString().equals("0")) {
+                userId = Long.valueOf(userIdObj.toString());
+            }
+        }
+        
         String sql = "INSERT INTO evaluation_reply (evaluation_id, user_id, content, date_submitted) VALUES (?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
+        final Long finalUserId = userId; // capture for lambda (must be final/effectively final)
         jdbcTemplate.update(conn -> {
             java.sql.PreparedStatement ps = conn.prepareStatement(sql, new String[]{"id"});
             ps.setLong(1, evaluationId);
-            ps.setLong(2, userId);
+            if (finalUserId == null) {
+                ps.setNull(2, Types.BIGINT);
+            } else {
+                ps.setLong(2, finalUserId);
+            }
             ps.setString(3, content);
             ps.setObject(4, LocalDateTime.now());
             return ps;

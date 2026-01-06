@@ -271,16 +271,135 @@ public class PetController {
                 return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
             }
 
+            // 获取现有宠物信息以确保ID匹配
+            Pet existingPet = petMapper.findById(id);
+            if (existingPet == null) {
+                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+            }
+
             pet.setId(id);
+            // 保留卖家ID不变
+            pet.setSeller(existingPet.getSeller());
             int result = petMapper.update(pet);
             if (result > 0) {
                 return ResponseEntity.ok(pet);
             } else {
-                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+                return ResponseEntity.status(500).body(Map.of("message", "Failed to update pet"));
             }
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("message", "Failed to update pet", "error", e.getMessage()));
+        }
+    }
+    
+    /**
+     * 更新宠物信息（支持图片和疫苗记录上传）
+     */
+    @PutMapping(value = "/pets/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<?> updatePetWithMedia(
+            @PathVariable Long id,
+            @RequestPart("data") String petDataJson,
+            @RequestPart(value = "images", required = false) List<MultipartFile> images,
+            @RequestPart(value = "vaccinationRecords", required = false) List<MultipartFile> vaccinationRecordFiles) {
+        try {
+            if (petMapper == null) {
+                return ResponseEntity.status(503).body(Map.of("message", "Service unavailable"));
+            }
+
+            // 获取现有宠物信息
+            Pet existingPet = petMapper.findById(id);
+            if (existingPet == null) {
+                return ResponseEntity.status(404).body(Map.of("message", "Pet not found"));
+            }
+
+            // 解析更新的宠物数据
+            ObjectMapper objectMapper = new ObjectMapper();
+            Pet updatedPet = objectMapper.readValue(petDataJson, Pet.class);
+            
+            // 保留原有ID和卖家信息
+            updatedPet.setId(id);
+            updatedPet.setSeller(existingPet.getSeller());
+
+            // 更新宠物基本信息
+            int result = petMapper.update(updatedPet);
+            if (result <= 0) {
+                return ResponseEntity.status(500).body(Map.of("message", "Failed to update pet"));
+            }
+
+            // 处理图片上传
+            if (images != null && !images.isEmpty()) {
+                // 先删除旧的图片记录
+                if (petImageMapper != null) {
+                    petImageMapper.deleteByPetId(id);
+                }
+                
+                for (int i = 0; i < images.size(); i++) {
+                    MultipartFile image = images.get(i);
+                    if (!image.isEmpty()) {
+                        // 确保上传目录存在
+                        Path uploadDir = Paths.get("uploads/images").toAbsolutePath();
+                        if (!Files.exists(uploadDir)) {
+                            Files.createDirectories(uploadDir);
+                        }
+
+                        // 生成唯一文件名
+                        String originalFilename = image.getOriginalFilename();
+                        String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf('.')) : ".jpg";
+                        String filename = "pet_" + updatedPet.getId() + "_" + System.currentTimeMillis() + "_" + i + extension;
+                        Path filePath = uploadDir.resolve(filename);
+
+                        // 保存文件
+                        image.transferTo(filePath);
+
+                        // 保存图片记录到数据库
+                        PetImage petImage = new PetImage();
+                        petImage.setPetId(updatedPet.getId());
+                        petImage.setUrl("/uploads/images/" + filename);
+                        petImage.setCaption("图片" + (i + 1));
+                        petImage.setIsPrimary(i == 0); // 第一张作为主图
+                        if (petImageMapper != null) {
+                            petImageMapper.insert(petImage);
+                        }
+                    }
+                }
+            }
+
+            // 处理疫苗记录
+            if (vaccinationRecordFiles != null && !vaccinationRecordFiles.isEmpty()) {
+                // 先删除旧的疫苗记录
+                if (vaccinationRecordMapper != null) {
+                    vaccinationRecordMapper.deleteByPetId(id);
+                }
+                
+                for (int i = 0; i < vaccinationRecordFiles.size(); i++) {
+                    MultipartFile recordFile = vaccinationRecordFiles.get(i);
+                    if (!recordFile.isEmpty()) {
+                        VaccinationRecord record = new VaccinationRecord();
+                        record.setPetId(updatedPet.getId());
+                        record.setVaccineName("疫苗记录" + (i + 1));
+                        record.setDateAdministered(java.time.LocalDate.now());
+                        record.setNotes("文件: " + recordFile.getOriginalFilename());
+                        if (vaccinationRecordMapper != null) {
+                            vaccinationRecordMapper.insert(record);
+                        }
+                    }
+                }
+            }
+
+            // 返回完整的宠物信息
+            PetDetails details = new PetDetails();
+            details.setPet(updatedPet);
+            if (petImageMapper != null) {
+                details.setImages(petImageMapper.findByPetId(updatedPet.getId()));
+            }
+            if (vaccinationRecordMapper != null) {
+                details.setVaccinationRecords(vaccinationRecordMapper.findByPetId(updatedPet.getId()));
+            }
+
+            return ResponseEntity.ok(details);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Failed to update pet with media", "error", e.getMessage()));
         }
     }
 

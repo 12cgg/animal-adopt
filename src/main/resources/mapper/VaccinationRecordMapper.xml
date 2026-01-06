@@ -17,5 +17,10 @@
     INSERT INTO vaccination_record (pet_id, vaccine_name, date_administered, notes)
     VALUES (#{petId}, #{vaccineName}, #{dateAdministered}, #{notes})
   </insert>
+
+  <delete id="deleteByPetId" parameterType="long">
+    DELETE FROM vaccination_record WHERE pet_id = #{petId}
+  </delete>
+
 </mapper>
 

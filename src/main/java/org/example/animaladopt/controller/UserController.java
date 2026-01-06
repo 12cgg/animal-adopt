@@ -10,6 +10,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/users")
@@ -150,6 +155,51 @@ public class UserController {
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("message", "上传头像失败", "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * 新增：返回用户头像地址的便捷接口。优先使用用户表中的 profile_pic，
+     * 如果为空则在 uploads/avatars 目录中查找与用户 ID 相关的上传文件，并返回第一个匹配的 URL。
+     */
+    @GetMapping("/{id}/avatar-url")
+    public Map<String, Object> getUserAvatarUrl(@PathVariable Long id) {
+        try {
+            // 1. 首先检查数据库中的 profile_pic
+            User user = userMapper.findById(id);
+            if (user != null && user.getProfilePic() != null && !user.getProfilePic().isBlank()) {
+                return Map.of("avatarUrl", user.getProfilePic());
+            }
+
+            // 2. 在 uploads/avatars 目录中查找与此用户相关的文件
+            Path avatarsDir = Paths.get("uploads", "avatars").toAbsolutePath();
+            if (Files.exists(avatarsDir) && Files.isDirectory(avatarsDir)) {
+                try (DirectoryStream<Path> ds = Files.newDirectoryStream(avatarsDir)) {
+                    for (Path p : ds) {
+                        String name = p.getFileName().toString();
+                        // 上传时的命名规则为 avatar-<id>-<timestamp>.<ext>
+                        if (name.contains("-" + id + "-") || name.startsWith(id + ".") || name.startsWith("avatar-" + id + "-")) {
+                            return Map.of("avatarUrl", "/uploads/avatars/" + name);
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+
+                // 还可以尝试常见的直接命名 <id>.<ext>
+                String[] exts = new String[]{".png", ".jpg", ".jpeg", ".webp", ".gif"};
+                for (String ext : exts) {
+                    Path p = avatarsDir.resolve(id + ext);
+                    if (Files.exists(p)) {
+                        return Map.of("avatarUrl", "/uploads/avatars/" + p.getFileName().toString());
+                    }
+                }
+            }
+
+            // 3. 未找到，返回 null（前端可用默认图）
+            return Map.of("avatarUrl", null);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Map.of("avatarUrl", null, "error", e.getMessage());
         }
     }
 }

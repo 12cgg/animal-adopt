@@ -16,5 +16,10 @@
   <insert id="insert" parameterType="org.example.animaladopt.pojo.PetImage" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO pet_image (pet_id, url, caption, is_primary) VALUES (#{petId}, #{url}, #{caption}, #{isPrimary})
   </insert>
+
+  <delete id="deleteByPetId" parameterType="long">
+    DELETE FROM pet_image WHERE pet_id = #{petId}
+  </delete>
+
 </mapper>
 

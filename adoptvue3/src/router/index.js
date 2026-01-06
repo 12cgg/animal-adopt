@@ -57,6 +57,25 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/MyPets',  // 我的宠物页面路由
+    name: 'MyPets',
+    component: () => import("../views/MyPets.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/edit-pet/:id',  // 编辑宠物页面路由
+    name: 'EditPet',
+    component: () => import("../views/EditPet.vue"),
+    meta: { requiresAuth: true },
+    props: true
+  },
+  {
+    path: '/seller-evaluations',  // 卖家评价管理页面路由
+    name: 'SellerEvaluations',
+    component: () => import("../views/SellerEvaluations.vue"),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/seller',
     name: 'Seller',
     component: () => import("../views/Seller.vue"),
